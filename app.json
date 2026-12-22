@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "violation-reminder",
+    "name": "Violation Reminder",
     "slug": "violation-reminder",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,17 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ]
+    ],
+    "scheme": "violationreminder"
   }
 }
