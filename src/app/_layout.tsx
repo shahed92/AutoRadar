@@ -1,6 +1,6 @@
 // Wraps every screen. Stack.Protected is the gate: signed-out people can only
 // reach the login screen, signed-in people can only reach the rest.
-// This gate is for convenience. Real protection will be the database rules in step 2.
+// This gate is for convenience. The real protection is the database rules in supabase/migrations.
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -9,6 +9,7 @@ import { AppStateProvider, useAppState } from '../state/app-state';
 
 function Screens() {
   const { signedIn } = useAppState();
+  if (signedIn === null) return null; // Still checking; usually a blink.
   return (
     <Stack
       screenOptions={{

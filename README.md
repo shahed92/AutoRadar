@@ -4,8 +4,9 @@ AutoRadar helps drivers keep track of their vehicles in one place, starting with
 reminders when a New York City traffic violation appears on a plate.
 One app for iPhone, Android and the browser.
 
-**Status: step 1.** The screens work with made-up data. There is no real login,
-database, violation lookup or reminder yet.
+**Status: step 2, in progress.** The code for real login and saved vehicles is written
+and waits for a Supabase project to connect to. Until then the app runs with made-up
+data. There is no violation lookup or reminder yet.
 
 ## Features
 
@@ -52,5 +53,19 @@ Expo Go is a free app that opens AutoRadar on a phone while we are building it.
 
 - `src/app/` holds the screens. Each file is one screen.
 - `src/components/ui.tsx` holds shared pieces such as buttons and plates.
-- `src/state/app-state.tsx` holds the signed-in state and vehicles.
+- `src/state/app-state.tsx` shares the signed-in state and vehicles with every screen.
+- `src/backend/` talks to Supabase, or pretends to when no project is connected.
 - `src/data/sample.ts` holds the made-up data.
+- `supabase/migrations/` holds the database tables and the rules for who sees what.
+
+## Connect it to Supabase
+
+Copy `.env.example` to `.env.local` and fill in the two values it asks for. Never put
+a key that starts with `sb_secret_` in this project: the code is public.
+
+## Check the access rules
+
+    ./scripts/test-access-rules.sh
+
+This starts a throwaway database and checks that one person cannot see or change
+another person's vehicles. It needs Postgres installed.

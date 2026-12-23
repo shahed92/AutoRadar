@@ -1,0 +1,116 @@
+// The real version: login, vehicles and violations, through Supabase.
+// It never says which user it is asking for. The database works that out from the
+// login and applies the rules in supabase/migrations.
+import { createClient, type AuthError } from '@supabase/supabase-js';
+import { AppState, Platform } from 'react-native';
+
+import { sessionStorage } from './session-storage';
+import { FriendlyError, type Backend } from './types';
+
+const loginMessages: Record<string, string> = {
+  otp_expired: 'That code is wrong or has expired. Check it, or ask for a new one.',
+  over_email_send_rate_limit: 'Please wait a minute before asking for another code.',
+  over_sms_send_rate_limit: 'Please wait a minute before asking for another code.',
+  over_request_rate_limit: 'Too many tries. Please wait a few minutes.',
+  email_address_invalid: 'That email address does not look right.',
+  email_address_not_authorized: 'We cannot send email to that address yet.',
+  phone_provider_disabled: 'Phone login is not ready yet. Please use your email.',
+};
+
+function checkLogin(error: AuthError | null) {
+  if (!error) return;
+  const message = error.code ? loginMessages[error.code] : undefined;
+  throw message ? new FriendlyError(message) : error;
+}
+
+/** Emails ignore capital letters; US phone numbers need +1 in front. */
+function identify(method: 'email' | 'phone', contact: string) {
+  if (method === 'email') return { email: contact.trim().toLowerCase() };
+  const digits = contact.replace(/\D/g, '');
+  return { phone: digits.length === 10 ? `+1${digits}` : `+${digits}` };
+}
+
+export function createSupabaseBackend(url: string, publishableKey: string): Backend {
+  const client = createClient(url, publishableKey, {
+    auth: {
+      storage: sessionStorage,
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
+  });
+
+  // Phones pause apps in the background, so renew the login only while the app is open.
+  if (Platform.OS !== 'web') {
+    AppState.addEventListener('change', (state) => {
+      if (state === 'active') client.auth.startAutoRefresh();
+      else client.auth.stopAutoRefresh();
+    });
+  }
+
+  return {
+    isSample: false,
+    watchSignedIn(onChange) {
+      const { data } = client.auth.onAuthStateChange((_event, session) => onChange(!!session));
+      return () => data.subscription.unsubscribe();
+    },
+    async sendCode(method, contact) {
+      const { error } = await client.auth.signInWithOtp(identify(method, contact));
+      checkLogin(error);
+    },
+    async checkCode(method, contact, code) {
+      const who = identify(method, contact);
+      const { error } = await client.auth.verifyOtp(
+        'email' in who
+          ? { email: who.email!, token: code, type: 'email' }
+          : { phone: who.phone, token: code, type: 'sms' },
+      );
+      checkLogin(error);
+    },
+    async signOut() {
+      // "local" signs out this device only, and works without a connection.
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      checkLogin(error);
+    },
+    async load() {
+      const [vehicles, violations] = await Promise.all([
+        client.from('vehicles').select('id, plate, state, nickname').order('created_at'),
+        client
+          .from('violations')
+          .select('id, vehicle_id, description, issued_on, place, amount_due, seen_at')
+          .order('issued_on', { ascending: false }),
+      ]);
+      if (vehicles.error) throw vehicles.error;
+      if (violations.error) throw violations.error;
+      return {
+        vehicles: vehicles.data,
+        violations: violations.data.map((row) => ({
+          id: row.id,
+          vehicleId: row.vehicle_id,
+          description: row.description,
+          issuedOn: row.issued_on,
+          place: row.place,
+          amountDue: Number(row.amount_due),
+          isNew: row.seen_at === null,
+        })),
+      };
+    },
+    async addVehicle(vehicle) {
+      const { error } = await client.from('vehicles').insert(vehicle);
+      if (error?.code === '23505') throw new FriendlyError('You already added this plate.');
+      if (error) throw error;
+    },
+    async removeVehicle(id) {
+      const { error } = await client.from('vehicles').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async markSeen(vehicleId) {
+      const { error } = await client
+        .from('violations')
+        .update({ seen_at: new Date().toISOString() })
+        .eq('vehicle_id', vehicleId)
+        .is('seen_at', null);
+      if (error) throw error;
+    },
+  };
+}

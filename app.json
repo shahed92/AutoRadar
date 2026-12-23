@@ -28,7 +28,8 @@
         {
           "asyncRoutes": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "scheme": "autoradar"
   }

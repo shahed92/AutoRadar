@@ -1,6 +1,4 @@
-// The shapes of the information the app works with.
-// Violation mirrors the fields NYC Open Data returns for a plate search,
-// so real records can replace the sample ones later.
+// The shapes of the information the screens work with.
 
 export type Vehicle = {
   id: string;
@@ -13,9 +11,10 @@ export type Violation = {
   id: string;
   vehicleId: string;
   description: string;
-  issuedOn: string;
+  issuedOn: string; // year-month-day, such as 2026-12-16
   place: string;
-  fineAmount: number;
   amountDue: number;
   isNew: boolean;
 };
+
+export type LoginMethod = 'email' | 'phone';

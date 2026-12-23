@@ -2,27 +2,36 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button, colors, Plate, SampleNote, Screen } from '../../components/ui';
+import { messageFor } from '../../backend/types';
+import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
+import { formatDate, formatMoney } from '../../format';
 import { useAppState } from '../../state/app-state';
 
 export default function VehicleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { vehicles, violations, removeVehicle, markSeen } = useAppState();
+  const { vehicles, violations, loading, removeVehicle, markSeen } = useAppState();
   const vehicle = vehicles.find((v) => v.id === id);
   const items = violations.filter((t) => t.vehicleId === id);
   const due = items.reduce((sum, t) => sum + t.amountDue, 0);
 
-  // Remember which ones were new when the screen opened, so the label stays
-  // visible here while the reminder on the previous screen is cleared.
-  const [newIds] = useState(() => items.filter((t) => t.isNew).map((t) => t.id));
+  // Remember which ones were new, so the label stays visible here
+  // while the reminder on the previous screen is cleared.
+  const [newIds, setNewIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState('');
 
+  const unseen = items.filter((t) => t.isNew && !newIds.includes(t.id)).map((t) => t.id);
+  const unseenKey = unseen.join();
   useEffect(() => {
-    markSeen(id);
-    // Only when a vehicle is opened, not each time the list changes.
+    if (!unseenKey) return;
+    setNewIds((current) => [...current, ...unseenKey.split(',')]);
+    // If this fails, the reminder simply stays until the next visit.
+    markSeen(id).catch(() => {});
+    // Only when there is something new, not each time the list reloads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, unseenKey]);
 
+  if (!vehicle && loading) return <Screen>{null}</Screen>;
   if (!vehicle) {
     return (
       <Screen>
@@ -37,7 +46,7 @@ export default function VehicleDetail() {
       <View style={styles.top}>
         <Plate plate={vehicle.plate} state={vehicle.state} />
         <View>
-          <Text style={styles.total}>${due}</Text>
+          <Text style={styles.total}>{formatMoney(due)}</Text>
           <Text style={styles.detail}>due in total</Text>
         </View>
       </View>
@@ -52,11 +61,11 @@ export default function VehicleDetail() {
                 {newIds.includes(item.id) ? <Text style={styles.newLabel}>New</Text> : null}
                 <Text style={styles.name}>{item.description}</Text>
                 <Text style={styles.detail}>
-                  {item.issuedOn}, {item.place}
+                  {[formatDate(item.issuedOn), item.place].filter(Boolean).join(', ')}
                 </Text>
               </View>
               <Text style={[styles.amount, item.amountDue === 0 && { color: colors.paid }]}>
-                {item.amountDue > 0 ? `$${item.amountDue}` : 'Paid'}
+                {item.amountDue > 0 ? formatMoney(item.amountDue) : 'Paid'}
               </Text>
             </View>
           ))}
@@ -69,11 +78,17 @@ export default function VehicleDetail() {
           <Button
             kind="danger"
             label="Yes, remove it"
-            onPress={() => {
-              router.back();
-              removeVehicle(vehicle.id);
+            onPress={async () => {
+              try {
+                await removeVehicle(vehicle.id);
+                if (router.canGoBack()) router.back();
+                else router.replace('/');
+              } catch (problem) {
+                setError(messageFor(problem));
+              }
             }}
           />
+          <ErrorText>{error}</ErrorText>
           <Button kind="quiet" label="Keep it" onPress={() => setConfirming(false)} />
         </View>
       ) : (

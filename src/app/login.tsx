@@ -1,26 +1,25 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { backend } from '../backend';
+import { messageFor } from '../backend/types';
 import { Button, colors, Field, SampleNote, Screen } from '../components/ui';
-import { useAppState } from '../state/app-state';
-
-type Method = 'email' | 'phone';
+import type { LoginMethod } from '../types';
 
 export default function Login() {
-  const { signIn } = useAppState();
-  const [method, setMethod] = useState<Method>('email');
+  const [method, setMethod] = useState<LoginMethod>('email');
   const [contact, setContact] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState('');
 
-  function chooseMethod(next: Method) {
+  function chooseMethod(next: LoginMethod) {
     setMethod(next);
     setContact('');
     setError('');
   }
 
-  function sendCode() {
+  async function sendCode() {
     const valid =
       method === 'email'
         ? /^\S+@\S+\.\S+$/.test(contact.trim())
@@ -34,15 +33,26 @@ export default function Login() {
       return;
     }
     setError('');
-    setCodeSent(true);
+    try {
+      await backend.sendCode(method, contact);
+      setCode('');
+      setCodeSent(true);
+    } catch (problem) {
+      setError(messageFor(problem));
+    }
   }
 
-  function checkCode() {
+  async function checkCode() {
     if (!/^\d{6}$/.test(code)) {
       setError('Enter all 6 digits.');
       return;
     }
-    signIn();
+    setError('');
+    try {
+      await backend.checkCode(method, contact, code);
+    } catch (problem) {
+      setError(messageFor(problem));
+    }
   }
 
   if (codeSent) {
@@ -51,6 +61,9 @@ export default function Login() {
         <Text accessibilityRole="header" style={styles.title}>
           Enter your code
         </Text>
+        {backend.isSample ? null : (
+          <Text style={styles.intro}>We sent a 6-digit code to {contact.trim()}.</Text>
+        )}
         <SampleNote>
           This is a preview, so no code was sent. Type any 6 digits to continue.
         </SampleNote>
@@ -68,6 +81,7 @@ export default function Login() {
           autoFocus
         />
         <Button label="Sign in" onPress={checkCode} />
+        <Button kind="quiet" label="Send a new code" onPress={sendCode} />
         <Button
           kind="quiet"
           label={method === 'email' ? 'Use a different email' : 'Use a different number'}

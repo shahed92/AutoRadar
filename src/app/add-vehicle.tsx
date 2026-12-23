@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Button, Field, SampleNote, Screen } from '../components/ui';
+import { messageFor } from '../backend/types';
+import { Button, ErrorText, Field, SampleNote, Screen } from '../components/ui';
 import { useAppState } from '../state/app-state';
 
 export default function AddVehicle() {
@@ -10,8 +11,9 @@ export default function AddVehicle() {
   const [state, setState] = useState('NY');
   const [nickname, setNickname] = useState('');
   const [errors, setErrors] = useState<{ plate?: string; state?: string }>({});
+  const [saveError, setSaveError] = useState('');
 
-  function save() {
+  async function save() {
     // Plates are compared without spaces or dashes, so "ABC 1234" and "ABC-1234" match.
     const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, '');
     const cleanState = state.trim().toUpperCase();
@@ -25,8 +27,13 @@ export default function AddVehicle() {
     setErrors(next);
     if (next.plate || next.state) return;
 
-    addVehicle({ plate: cleanPlate, state: cleanState, nickname: nickname.trim() });
-    router.back();
+    setSaveError('');
+    try {
+      await addVehicle({ plate: cleanPlate, state: cleanState, nickname: nickname.trim() });
+      router.back();
+    } catch (problem) {
+      setSaveError(messageFor(problem));
+    }
   }
 
   return (
@@ -57,6 +64,7 @@ export default function AddVehicle() {
         placeholder="My car"
         maxLength={30}
       />
+      <ErrorText>{saveError}</ErrorText>
       <Button label="Save vehicle" onPress={save} />
       <SampleNote>Preview: the plate is not looked up, and it is not saved.</SampleNote>
     </Screen>

@@ -1,5 +1,5 @@
 // The small building blocks every screen shares, so the app looks the same throughout.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -10,6 +10,8 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { backend } from '../backend';
 
 export const colors = {
   ink: '#17171a',
@@ -37,7 +39,9 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
+/** A note about the preview. Hidden in the real app. */
 export function SampleNote({ children }: { children: string }) {
+  if (!backend.isSample) return null;
   return <Text style={styles.sampleNote}>{children}</Text>;
 }
 
@@ -47,17 +51,29 @@ export function Button({
   kind = 'primary',
 }: {
   label: string;
-  onPress: () => void;
+  onPress: () => void | Promise<void>;
   kind?: 'primary' | 'quiet' | 'danger';
 }) {
+  // Ignore extra taps while the first one is still being handled.
+  const [busy, setBusy] = useState(false);
+  async function press() {
+    setBusy(true);
+    try {
+      await onPress();
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      aria-busy={busy}
+      disabled={busy}
+      onPress={press}
       style={({ pressed }) => [
         styles.button,
         kind === 'primary' && styles.buttonPrimary,
-        pressed && { opacity: 0.7 },
+        (pressed || busy) && { opacity: 0.6 },
       ]}
     >
       <Text
@@ -87,12 +103,17 @@ export function Field({
         style={[styles.input, error ? { borderColor: colors.alert } : null]}
         {...input}
       />
-      {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText>{error}</ErrorText>
     </View>
+  );
+}
+
+export function ErrorText({ children }: { children?: string }) {
+  if (!children) return null;
+  return (
+    <Text accessibilityRole="alert" style={styles.error}>
+      {children}
+    </Text>
   );
 }
 

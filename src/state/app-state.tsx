@@ -1,52 +1,85 @@
-// Holds who is signed in and their vehicles, and shares it with every screen.
-// In step 1 this lives only in memory: closing the app clears it.
-// Supabase will replace the inside of this file; the screens should not need to change much.
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+// Shares who is signed in, and their vehicles and violations, with every screen.
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 
-import { sampleVehicles, sampleViolations } from '../data/sample';
+import { backend } from '../backend';
+import { messageFor } from '../backend/types';
 import type { Vehicle, Violation } from '../types';
 
 type AppState = {
-  signedIn: boolean;
-  signIn: () => void;
-  signOut: () => void;
+  /** null while we are still finding out. */
+  signedIn: boolean | null;
   vehicles: Vehicle[];
   violations: Violation[];
-  addVehicle: (vehicle: Omit<Vehicle, 'id'>) => void;
-  removeVehicle: (id: string) => void;
-  markSeen: (vehicleId: string) => void;
+  loading: boolean;
+  loadError: string;
+  reload: () => Promise<void>;
+  addVehicle: (vehicle: Omit<Vehicle, 'id'>) => Promise<void>;
+  removeVehicle: (id: string) => Promise<void>;
+  markSeen: (vehicleId: string) => Promise<void>;
 };
 
 const AppStateContext = createContext<AppState | null>(null);
 
+const nothing = { vehicles: [] as Vehicle[], violations: [] as Violation[] };
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false);
-  const [vehicles, setVehicles] = useState(sampleVehicles);
-  const [violations, setViolations] = useState(sampleViolations);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [data, setData] = useState(nothing);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => backend.watchSignedIn(setSignedIn), []);
+
+  const reload = useCallback(async () => {
+    setLoadError('');
+    try {
+      setData(await backend.load());
+    } catch (error) {
+      setLoadError(messageFor(error));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (signedIn) {
+      reload();
+    } else {
+      // Forget the last person's vehicles as soon as they sign out.
+      setData(nothing);
+      setLoading(true);
+    }
+  }, [signedIn, reload]);
 
   const value = useMemo<AppState>(
     () => ({
       signedIn,
-      signIn: () => setSignedIn(true),
-      signOut: () => {
-        setSignedIn(false);
-        setVehicles(sampleVehicles);
-        setViolations(sampleViolations);
+      ...data,
+      loading,
+      loadError,
+      reload,
+      addVehicle: async (vehicle) => {
+        await backend.addVehicle(vehicle);
+        await reload();
       },
-      vehicles,
-      violations,
-      addVehicle: (vehicle) =>
-        setVehicles((current) => [...current, { ...vehicle, id: `v${Date.now()}` }]),
-      removeVehicle: (id) => {
-        setVehicles((current) => current.filter((v) => v.id !== id));
-        setViolations((current) => current.filter((t) => t.vehicleId !== id));
+      removeVehicle: async (id) => {
+        await backend.removeVehicle(id);
+        await reload();
       },
-      markSeen: (vehicleId) =>
-        setViolations((current) =>
-          current.map((t) => (t.vehicleId === vehicleId ? { ...t, isNew: false } : t)),
-        ),
+      markSeen: async (vehicleId) => {
+        await backend.markSeen(vehicleId);
+        await reload();
+      },
     }),
-    [signedIn, vehicles, violations],
+    [signedIn, data, loading, loadError, reload],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

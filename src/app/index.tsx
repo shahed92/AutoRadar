@@ -1,11 +1,16 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, colors, Plate, SampleNote, Screen } from '../components/ui';
+import { backend } from '../backend';
+import { messageFor } from '../backend/types';
+import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
+import { formatMoney } from '../format';
 import { useAppState } from '../state/app-state';
 
 export default function Vehicles() {
-  const { vehicles, violations, signOut } = useAppState();
+  const { vehicles, violations, loading, loadError, reload } = useAppState();
+  const [signOutError, setSignOutError] = useState('');
   const newest = violations.find((t) => t.isNew);
   const newestVehicle = vehicles.find((v) => v.id === newest?.vehicleId);
 
@@ -19,12 +24,19 @@ export default function Vehicles() {
         >
           <Text style={styles.reminderTitle}>New violation on {newestVehicle.plate}</Text>
           <Text style={styles.reminderText}>
-            {newest.description}, ${newest.amountDue} due. Tap to see it.
+            {newest.description}, {formatMoney(newest.amountDue)} due. Tap to see it.
           </Text>
         </Pressable>
       ) : null}
 
-      {vehicles.length === 0 ? (
+      {loading ? <Text style={styles.empty}>Loading your vehicles…</Text> : null}
+      {loadError ? (
+        <View>
+          <ErrorText>{loadError}</ErrorText>
+          <Button kind="quiet" label="Try again" onPress={reload} />
+        </View>
+      ) : null}
+      {!loading && !loadError && vehicles.length === 0 ? (
         <Text style={styles.empty}>No vehicles yet. Add one to start watching its plate.</Text>
       ) : null}
 
@@ -44,7 +56,7 @@ export default function Vehicles() {
               <View style={styles.rowText}>
                 <Text style={styles.name}>{vehicle.nickname || 'Vehicle'}</Text>
                 <Text style={[styles.due, due > 0 && { color: colors.alert, fontWeight: '600' }]}>
-                  {due > 0 ? `$${due} due` : 'Nothing due'}
+                  {due > 0 ? `${formatMoney(due)} due` : 'Nothing due'}
                 </Text>
               </View>
             </Pressable>
@@ -53,7 +65,18 @@ export default function Vehicles() {
       </View>
 
       <Button label="Add a vehicle" onPress={() => router.push('/add-vehicle')} />
-      <Button kind="quiet" label="Sign out" onPress={signOut} />
+      <Button
+        kind="quiet"
+        label="Sign out"
+        onPress={async () => {
+          try {
+            await backend.signOut();
+          } catch (problem) {
+            setSignOutError(messageFor(problem));
+          }
+        }}
+      />
+      <ErrorText>{signOutError}</ErrorText>
       <SampleNote>Preview: these vehicles and violations are made up.</SampleNote>
     </Screen>
   );
