@@ -29,7 +29,12 @@ export function createSampleBackend(): Backend {
       return { vehicles, violations };
     },
     async addVehicle(vehicle) {
-      vehicles = [...vehicles, { ...vehicle, id: `v${Date.now()}` }];
+      vehicles = [...vehicles, { ...vehicle, id: `v${Date.now()}`, lastCheckedAt: null }];
+    },
+    async checkViolations() {
+      const lastCheckedAt = new Date().toISOString();
+      vehicles = vehicles.map((v) => (v.lastCheckedAt ? v : { ...v, lastCheckedAt }));
+      return { failed: 0 };
     },
     async removeVehicle(id) {
       vehicles = vehicles.filter((v) => v.id !== id);

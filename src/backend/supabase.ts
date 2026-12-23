@@ -74,16 +74,19 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     },
     async load() {
       const [vehicles, violations] = await Promise.all([
-        client.from('vehicles').select('id, plate, state, nickname').order('created_at'),
+        client.from('vehicles').select('id, plate, state, nickname, last_checked_at').order('created_at'),
         client
           .from('violations')
-          .select('id, vehicle_id, description, issued_on, place, amount_due, seen_at')
+          .select('id, vehicle_id, description, issued_on, place, amount_due, status, seen_at')
           .order('issued_on', { ascending: false }),
       ]);
       if (vehicles.error) throw vehicles.error;
       if (violations.error) throw violations.error;
       return {
-        vehicles: vehicles.data,
+        vehicles: vehicles.data.map(({ last_checked_at, ...vehicle }) => ({
+          ...vehicle,
+          lastCheckedAt: last_checked_at,
+        })),
         violations: violations.data.map((row) => ({
           id: row.id,
           vehicleId: row.vehicle_id,
@@ -91,6 +94,7 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
           issuedOn: row.issued_on,
           place: row.place,
           amountDue: Number(row.amount_due),
+          status: row.status,
           isNew: row.seen_at === null,
         })),
       };
@@ -99,6 +103,12 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       const { error } = await client.from('vehicles').insert(vehicle);
       if (error?.code === '23505') throw new FriendlyError('You already added this plate.');
       if (error) throw error;
+    },
+    async checkViolations() {
+      // Runs on our server (supabase/functions/check-violations), which talks to NYC.
+      const { data, error } = await client.functions.invoke('check-violations');
+      if (error) throw error;
+      return { failed: data.failed };
     },
     async removeVehicle(id) {
       const { error } = await client.from('vehicles').delete().eq('id', id);

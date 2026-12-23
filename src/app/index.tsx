@@ -9,7 +9,8 @@ import { formatMoney } from '../format';
 import { useAppState } from '../state/app-state';
 
 export default function Vehicles() {
-  const { vehicles, violations, loading, loadError, reload } = useAppState();
+  const { vehicles, violations, loading, loadError, reload, checking, checkFailed, checkViolations } =
+    useAppState();
   const [signOutError, setSignOutError] = useState('');
   const newest = violations.find((t) => t.isNew);
   const newestVehicle = vehicles.find((v) => v.id === newest?.vehicleId);
@@ -56,13 +57,26 @@ export default function Vehicles() {
               <View style={styles.rowText}>
                 <Text style={styles.name}>{vehicle.nickname || 'Vehicle'}</Text>
                 <Text style={[styles.due, due > 0 && { color: colors.alert, fontWeight: '600' }]}>
-                  {due > 0 ? `${formatMoney(due)} due` : 'Nothing due'}
+                  {due > 0
+                    ? `${formatMoney(due)} due`
+                    : vehicle.lastCheckedAt
+                      ? 'Nothing due'
+                      : checking
+                        ? 'Checking NYC records…'
+                        : 'Not checked yet'}
                 </Text>
               </View>
             </Pressable>
           );
         })}
       </View>
+
+      {checkFailed && !checking ? (
+        <View>
+          <ErrorText>We could not check NYC records just now. Amounts may be out of date.</ErrorText>
+          <Button kind="quiet" label="Check again" onPress={checkViolations} />
+        </View>
+      ) : null}
 
       <Button label="Add a vehicle" onPress={() => router.push('/add-vehicle')} />
       <Button

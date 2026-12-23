@@ -1,6 +1,6 @@
 // What the screens need from "behind the scenes". Two versions exist:
 // sample.ts pretends, and supabase.ts is the real one.
-import type { LoginMethod, Vehicle, Violation } from '../types';
+import type { LoginMethod, NewVehicle, Vehicle, Violation } from '../types';
 
 export type Backend = {
   isSample: boolean;
@@ -10,7 +10,9 @@ export type Backend = {
   checkCode: (method: LoginMethod, contact: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
   load: () => Promise<{ vehicles: Vehicle[]; violations: Violation[] }>;
-  addVehicle: (vehicle: Omit<Vehicle, 'id'>) => Promise<void>;
+  addVehicle: (vehicle: NewVehicle) => Promise<void>;
+  /** Compares vehicles with NYC's records. Says how many could not be checked. */
+  checkViolations: () => Promise<{ failed: number }>;
   removeVehicle: (id: string) => Promise<void>;
   markSeen: (vehicleId: string) => Promise<void>;
 };

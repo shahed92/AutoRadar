@@ -2,8 +2,8 @@
 import type { Vehicle, Violation } from '../types';
 
 export const sampleVehicles: Vehicle[] = [
-  { id: 'v1', plate: 'SAMPLE1', state: 'NY', nickname: 'Family car' },
-  { id: 'v2', plate: 'SAMPLE2', state: 'NJ', nickname: 'Work van' },
+  { id: 'v1', plate: 'SAMPLE1', state: 'NY', nickname: 'Family car', lastCheckedAt: '2026-12-22T14:00:00Z' },
+  { id: 'v2', plate: 'SAMPLE2', state: 'NJ', nickname: 'Work van', lastCheckedAt: '2026-12-22T14:00:00Z' },
 ];
 
 export const sampleViolations: Violation[] = [
@@ -14,6 +14,7 @@ export const sampleViolations: Violation[] = [
     issuedOn: '2026-12-16',
     place: 'Queens',
     amountDue: 50,
+    status: 'due',
     isNew: true,
   },
   {
@@ -23,6 +24,7 @@ export const sampleViolations: Violation[] = [
     issuedOn: '2026-11-09',
     place: 'Manhattan',
     amountDue: 65,
+    status: 'due',
     isNew: false,
   },
   {
@@ -32,6 +34,7 @@ export const sampleViolations: Violation[] = [
     issuedOn: '2026-08-03',
     place: 'Brooklyn',
     amountDue: 0,
+    status: 'paid',
     isNew: false,
   },
 ];

@@ -5,7 +5,11 @@ export type Vehicle = {
   plate: string;
   state: string;
   nickname: string;
+  /** When we last compared this plate with NYC's records; null means not yet. */
+  lastCheckedAt: string | null;
 };
+
+export type NewVehicle = Pick<Vehicle, 'plate' | 'state' | 'nickname'>;
 
 export type Violation = {
   id: string;
@@ -14,6 +18,8 @@ export type Violation = {
   issuedOn: string; // year-month-day, such as 2026-12-16
   place: string;
   amountDue: number;
+  /** "closed" covers tickets that were dismissed or have expired. */
+  status: 'due' | 'paid' | 'closed';
   isNew: boolean;
 };
 

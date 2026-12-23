@@ -4,12 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { messageFor } from '../../backend/types';
 import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
-import { formatDate, formatMoney } from '../../format';
+import { formatDate, formatMoney, formatWhen } from '../../format';
 import { useAppState } from '../../state/app-state';
 
 export default function VehicleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { vehicles, violations, loading, removeVehicle, markSeen } = useAppState();
+  const { vehicles, violations, loading, checking, removeVehicle, markSeen } = useAppState();
   const vehicle = vehicles.find((v) => v.id === id);
   const items = violations.filter((t) => t.vehicleId === id);
   const due = items.reduce((sum, t) => sum + t.amountDue, 0);
@@ -52,7 +52,13 @@ export default function VehicleDetail() {
       </View>
 
       {items.length === 0 ? (
-        <Text style={styles.detail}>No violations found for this plate.</Text>
+        <Text style={styles.detail}>
+          {vehicle.lastCheckedAt
+            ? 'No parking or camera tickets found for this plate.'
+            : checking
+              ? 'Checking NYC records…'
+              : 'This plate has not been checked yet.'}
+        </Text>
       ) : (
         <View>
           {items.map((item) => (
@@ -65,12 +71,18 @@ export default function VehicleDetail() {
                 </Text>
               </View>
               <Text style={[styles.amount, item.amountDue === 0 && { color: colors.paid }]}>
-                {item.amountDue > 0 ? formatMoney(item.amountDue) : 'Paid'}
+                {item.amountDue > 0 ? formatMoney(item.amountDue) : item.status === 'paid' ? 'Paid' : 'Closed'}
               </Text>
             </View>
           ))}
         </View>
       )}
+
+      <Text style={styles.detail}>
+        {vehicle.lastCheckedAt ? `Last checked ${formatWhen(vehicle.lastCheckedAt)}. ` : ''}
+        Includes New York City parking tickets and camera violations. New ones can take a week or
+        more to appear. Tickets from police traffic stops and other cities are not included.
+      </Text>
 
       {confirming ? (
         <View>

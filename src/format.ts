@@ -10,3 +10,12 @@ export function formatDate(date: string) {
 export function formatMoney(amount: number) {
   return `$${amount.toFixed(Number.isInteger(amount) ? 0 : 2)}`;
 }
+
+/** A moment in time, shown in the person's own time zone: "Dec 22, 9:05 PM". */
+export function formatWhen(moment: string) {
+  const date = new Date(moment);
+  const hour = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const time = `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
+  return `${months[date.getMonth()]} ${date.getDate()}, ${time}`;
+}

@@ -4,9 +4,15 @@ AutoRadar helps drivers keep track of their vehicles in one place, starting with
 reminders when a New York City traffic violation appears on a plate.
 One app for iPhone, Android and the browser.
 
-**Status: step 2, in progress.** The database and its access rules are live in Supabase.
-Login codes still need an email service before anyone can sign in. Without the settings
-below, the app runs with made-up data. There is no violation lookup or reminder yet.
+**Status: step 3 done.** People can sign in with an emailed code, save vehicles, and see
+their real New York City parking tickets and camera violations. Reminders come next.
+Try it at https://shahed92.github.io/AutoRadar/.
+
+| Step | What it added |
+| --- | --- |
+| 1 | The screens, with made-up data |
+| 2 | Real login and private, saved vehicles |
+| 3 | Real NYC violations for each vehicle |
 
 ## Features
 
@@ -57,6 +63,8 @@ Expo Go is a free app that opens AutoRadar on a phone while we are building it.
 - `src/backend/` talks to Supabase, or pretends to when no project is connected.
 - `src/data/sample.ts` holds the made-up data.
 - `supabase/migrations/` holds the database tables and the rules for who sees what.
+- `supabase/functions/check-violations/` looks plates up in
+  [NYC's public records](https://data.cityofnewyork.us/d/nc67-uf89) and saves the results.
 
 ## Connect it to Supabase
 
@@ -69,3 +77,7 @@ a key that starts with `sb_secret_` in this project: the code is public.
 
 This starts a throwaway database and checks that one person cannot see or change
 another person's vehicles. It needs Postgres installed.
+
+## Check how NYC's records are read
+
+    node --test supabase/functions/check-violations/nyc.test.mjs
