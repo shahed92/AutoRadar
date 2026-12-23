@@ -28,7 +28,7 @@ const loader = `<script>{
   document.body.append(script);
 }</script>`;
 const search =
-  '<meta name="claude:search" content="Clickable preview of a traffic violation reminder app. Sign in with a pretend code, see vehicles as license plates, open a plate to see its violations, and add or remove a vehicle. All data is made up.">';
+  '<meta name="claude:search" content="Clickable preview of AutoRadar, a traffic violation reminder app. Sign in with a pretend code, see vehicles as license plates, open a plate to see its violations, and add or remove a vehicle. All data is made up.">';
 
 writeFileSync(
   'preview/index.html',

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Violation Reminder",
-    "slug": "violation-reminder",
+    "name": "AutoRadar",
+    "slug": "autoradar",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -30,6 +30,6 @@
         }
       ]
     ],
-    "scheme": "violationreminder"
+    "scheme": "autoradar"
   }
 }

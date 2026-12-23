@@ -19,7 +19,7 @@ function Screens() {
       }}
     >
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" options={{ title: '' }} />
+        <Stack.Screen name="login" options={{ title: 'AutoRadar' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" options={{ title: 'My vehicles' }} />
