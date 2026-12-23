@@ -1,6 +1,7 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { messageFor } from '../../backend/types';
 import { PeriodPicker } from '../../components/period-picker';
@@ -12,6 +13,7 @@ import { useAppState } from '../../state/app-state';
 const PAGE = 50;
 
 // The city's own search-and-pay page. AutoRadar only opens it and never handles a payment.
+// Its results cannot be linked to: the city checks that a person is doing the search.
 const PAY_ADDRESS = 'https://a836-citypay.nyc.gov/citypay/Parking';
 
 export default function VehicleDetail() {
@@ -33,6 +35,17 @@ export default function VehicleDetail() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
   const [payError, setPayError] = useState('');
+  const [copied, setCopied] = useState('');
+
+  async function copy(text: string) {
+    try {
+      await Clipboard.setStringAsync(text);
+      setCopied(text);
+    } catch {
+      // Some browsers refuse. The plate and ticket numbers are on screen to type instead.
+      setCopied('');
+    }
+  }
 
   const unseen = items.filter((t) => t.isNew && !newIds.includes(t.id)).map((t) => t.id);
   const unseenKey = unseen.join();
@@ -93,9 +106,11 @@ export default function VehicleDetail() {
       {due + dueElsewhere > 0 ? (
         <View style={styles.pay}>
           <Button
-            label="Pay on NYC's website"
+            label="Copy plate and open NYC's website"
             onPress={async () => {
               setPayError('');
+              // Copy without waiting: browsers only open a new tab as a direct result of the tap.
+              copy(vehicle.plate);
               try {
                 await Linking.openURL(PAY_ADDRESS);
               } catch {
@@ -104,9 +119,16 @@ export default function VehicleDetail() {
             }}
           />
           <ErrorText>{payError}</ErrorText>
+          {copied === vehicle.plate ? (
+            <Text accessibilityRole="alert" style={styles.copied}>
+              Plate copied.
+            </Text>
+          ) : null}
           <Text style={styles.detail}>
-            Search there for plate {vehicle.plate} ({vehicle.state}) or a ticket number below. You
-            pay the city directly. A payment can take a few days to show here.
+            On NYC&apos;s page, choose &quot;Search By License Plate&quot;, paste {vehicle.plate},
+            {vehicle.state === 'NY' ? '' : ` change the state to ${vehicle.state},`} and press Search
+            to see every unpaid ticket. You pay the city directly. A payment can take a few days to
+            show here.
           </Text>
         </View>
       ) : null}
@@ -132,7 +154,19 @@ export default function VehicleDetail() {
                   {[formatDate(item.issuedOn), item.place].filter(Boolean).join(', ')}
                 </Text>
                 {item.status === 'due' ? (
-                  <Text style={styles.detail}>Ticket {item.ticketNumber}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Copy ticket number ${item.ticketNumber}`}
+                    hitSlop={8}
+                    onPress={() => copy(item.ticketNumber)}
+                  >
+                    <Text style={styles.detail}>
+                      Ticket {item.ticketNumber}{' '}
+                      <Text style={styles.copy}>
+                        {copied === item.ticketNumber ? 'Copied' : 'Copy'}
+                      </Text>
+                    </Text>
+                  </Pressable>
                 ) : null}
                 {item.status === 'due' && item.paidAmount > 0 ? (
                   <Text style={styles.detail}>{formatMoney(item.paidAmount)} already paid</Text>
@@ -190,6 +224,8 @@ export default function VehicleDetail() {
 
 const styles = StyleSheet.create({
   pay: { gap: 8 },
+  copied: { fontSize: 16, fontWeight: '600', color: colors.paid },
+  copy: { fontWeight: '600', color: colors.plate },
   totals: { flexDirection: 'row', gap: 16 },
   totalBox: { flex: 1, gap: 2 },
   elsewhere: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.alert },
