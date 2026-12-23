@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { toViolation } from './nyc.ts';
+import { addUpPaid, toViolation } from './nyc.ts';
 
 const base = { summons_number: '1', issue_date: '12/16/2026', violation: 'FIRE HYDRANT', county: 'Kings', fine_amount: '115' };
 
@@ -26,4 +26,10 @@ test('unknown names and places stay readable', () => {
 });
 test('a record without a usable date is skipped', () => {
   assert.equal(toViolation({ ...base, issue_date: undefined }), null);
+});
+test('payments add up exactly, including part payments', () => {
+  const paid = ['0.10', '0.20', '68.14', '0', undefined].map((payment_amount) =>
+    toViolation({ ...base, amount_due: '5', payment_amount }),
+  );
+  assert.deepEqual(addUpPaid(paid), { paid_total: 68.44, paid_count: 3 });
 });

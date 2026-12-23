@@ -6,9 +6,10 @@ export function formatDate(date: string) {
   return `${months[month - 1]} ${day}, ${year}`;
 }
 
-/** Whole dollars stay short ($50); anything else shows cents ($57.50). */
+/** Whole dollars stay short ($50); anything else shows cents ($1,057.50). */
 export function formatMoney(amount: number) {
-  return `$${amount.toFixed(Number.isInteger(amount) ? 0 : 2)}`;
+  const digits = amount.toFixed(Number.isInteger(amount) ? 0 : 2);
+  return `$${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 }
 
 /** A moment in time, shown in the person's own time zone: "Dec 22, 9:05 PM". */

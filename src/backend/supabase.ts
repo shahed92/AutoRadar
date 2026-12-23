@@ -74,18 +74,20 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     },
     async load() {
       const [vehicles, violations] = await Promise.all([
-        client.from('vehicles').select('id, plate, state, nickname, last_checked_at').order('created_at'),
+        client.from('vehicles').select('id, plate, state, nickname, last_checked_at, paid_total, paid_count').order('created_at'),
         client
           .from('violations')
-          .select('id, vehicle_id, description, issued_on, place, amount_due, status, seen_at')
+          .select('id, vehicle_id, description, issued_on, place, amount_due, paid_amount, status, seen_at')
           .order('issued_on', { ascending: false }),
       ]);
       if (vehicles.error) throw vehicles.error;
       if (violations.error) throw violations.error;
       return {
-        vehicles: vehicles.data.map(({ last_checked_at, ...vehicle }) => ({
+        vehicles: vehicles.data.map(({ last_checked_at, paid_total, paid_count, ...vehicle }) => ({
           ...vehicle,
           lastCheckedAt: last_checked_at,
+          paidTotal: Number(paid_total ?? 0),
+          paidCount: paid_count ?? 0,
         })),
         violations: violations.data.map((row) => ({
           id: row.id,
@@ -94,6 +96,7 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
           issuedOn: row.issued_on,
           place: row.place,
           amountDue: Number(row.amount_due),
+          paidAmount: Number(row.paid_amount),
           status: row.status,
           isNew: row.seen_at === null,
         })),

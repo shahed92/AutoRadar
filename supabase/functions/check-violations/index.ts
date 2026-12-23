@@ -2,7 +2,7 @@
 // The app asks for this after sign-in and after a vehicle is added.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { lookUp, SOURCE } from './nyc.ts';
+import { addUpPaid, lookUp, SOURCE } from './nyc.ts';
 
 const HOUR = 60 * 60 * 1000;
 // NYC changes its records at most once a day, so asking more often finds nothing new.
@@ -22,7 +22,13 @@ const headers = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type Vehicle = { id: string; plate: string; state: string; last_checked_at: string | null };
+type Vehicle = {
+  id: string;
+  plate: string;
+  state: string;
+  last_checked_at: string | null;
+  paid_total: number | null;
+};
 
 async function check(vehicle: Vehicle) {
   const found = await lookUp(vehicle.plate, vehicle.state);
@@ -63,7 +69,7 @@ async function check(vehicle: Vehicle) {
 
   const { error } = await admin
     .from('vehicles')
-    .update({ last_checked_at: new Date().toISOString() })
+    .update({ last_checked_at: new Date().toISOString(), ...addUpPaid(found) })
     .eq('id', vehicle.id);
   if (error) throw error;
 }
@@ -86,7 +92,7 @@ Deno.serve(async (request) => {
   // Read as the person, so the database rules decide which vehicles they get.
   const { data, error } = await asPerson
     .from('vehicles')
-    .select('id, plate, state, last_checked_at')
+    .select('id, plate, state, last_checked_at, paid_total')
     .order('last_checked_at', { nullsFirst: true })
     .limit(MOST_VEHICLES);
   if (error) {
@@ -95,7 +101,10 @@ Deno.serve(async (request) => {
   }
 
   const due = (data as Vehicle[]).filter(
-    (v) => !v.last_checked_at || Date.now() - Date.parse(v.last_checked_at) > CHECK_AGAIN_AFTER,
+    (v) =>
+      !v.last_checked_at ||
+      v.paid_total === null || // Checked before we started adding up payments.
+      Date.now() - Date.parse(v.last_checked_at) > CHECK_AGAIN_AFTER,
   );
   let failed = 0;
   for (let i = 0; i < due.length; i += 5) {

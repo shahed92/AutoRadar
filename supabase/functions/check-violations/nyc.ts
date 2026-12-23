@@ -61,7 +61,7 @@ export function toViolation(record: NycRecord) {
   if (!record.summons_number || !issuedOn) return null;
   // NYC leaves the amounts blank when a ticket has expired, so blank means nothing is owed.
   const amountDue = Math.max(0, Number(record.amount_due ?? 0));
-  const paid = Number(record.payment_amount ?? 0) > 0;
+  const paidAmount = Math.max(0, Number(record.payment_amount ?? 0));
   return {
     source: SOURCE,
     source_id: record.summons_number,
@@ -70,8 +70,16 @@ export function toViolation(record: NycRecord) {
     place: boroughs[(record.county ?? '').toUpperCase()] ?? '',
     fine_amount: Number(record.fine_amount ?? 0),
     amount_due: amountDue,
-    status: amountDue > 0 ? 'due' : paid ? 'paid' : 'closed',
+    paid_amount: paidAmount,
+    status: amountDue > 0 ? 'due' : paidAmount > 0 ? 'paid' : 'closed',
   };
+}
+
+/** Adds up in cents, because adding dollars with decimals can drift by a cent. */
+export function addUpPaid(violations: { paid_amount: number }[]) {
+  const paid = violations.filter((v) => v.paid_amount > 0);
+  const cents = paid.reduce((sum, v) => sum + Math.round(v.paid_amount * 100), 0);
+  return { paid_total: cents / 100, paid_count: paid.length };
 }
 
 /** Only the plate and state are sent to NYC, never anything about the person. */

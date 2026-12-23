@@ -49,6 +49,16 @@ export default function VehicleDetail() {
           <Text style={styles.total}>{formatMoney(due)}</Text>
           <Text style={styles.detail}>due in total</Text>
         </View>
+        {vehicle.paidCount > 0 ? (
+          <View>
+            <Text style={[styles.total, { color: colors.paid }]}>
+              {formatMoney(vehicle.paidTotal)}
+            </Text>
+            <Text style={styles.detail}>
+              paid so far, on {vehicle.paidCount} {vehicle.paidCount === 1 ? 'ticket' : 'tickets'}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {items.length === 0 ? (
@@ -69,9 +79,12 @@ export default function VehicleDetail() {
                 <Text style={styles.detail}>
                   {[formatDate(item.issuedOn), item.place].filter(Boolean).join(', ')}
                 </Text>
+                {item.status === 'due' && item.paidAmount > 0 ? (
+                  <Text style={styles.detail}>{formatMoney(item.paidAmount)} already paid</Text>
+                ) : null}
               </View>
               <Text style={[styles.amount, item.amountDue === 0 && { color: colors.paid }]}>
-                {item.amountDue > 0 ? formatMoney(item.amountDue) : item.status === 'paid' ? 'Paid' : 'Closed'}
+                {item.amountDue > 0 ? formatMoney(item.amountDue) : item.status === 'paid' ? `Paid ${formatMoney(item.paidAmount)}` : 'Closed'}
               </Text>
             </View>
           ))}
@@ -82,6 +95,9 @@ export default function VehicleDetail() {
         {vehicle.lastCheckedAt ? `Last checked ${formatWhen(vehicle.lastCheckedAt)}. ` : ''}
         Includes New York City parking tickets and camera violations. New ones can take a week or
         more to appear. Tickets from police traffic stops and other cities are not included.
+        {vehicle.paidCount > 0
+          ? ' The paid total covers every NYC record for this plate, including late fees and older tickets not listed here.'
+          : ''}
       </Text>
 
       {confirming ? (
