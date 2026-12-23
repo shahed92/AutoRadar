@@ -7,6 +7,18 @@ import { AppState, Platform } from 'react-native';
 import { sessionStorage } from './session-storage';
 import { FriendlyError, type Backend } from './types';
 
+type ViolationRow = {
+  id: string;
+  vehicle_id: string;
+  description: string;
+  issued_on: string;
+  place: string;
+  amount_due: number;
+  paid_amount: number;
+  status: 'due' | 'paid' | 'closed';
+  seen_at: string | null;
+};
+
 const loginMessages: Record<string, string> = {
   otp_expired: 'That code is wrong or has expired. Check it, or ask for a new one.',
   over_email_send_rate_limit: 'Please wait a minute before asking for another code.',
@@ -48,6 +60,24 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     });
   }
 
+  // The database hands over at most 1,000 rows at a time, so keep asking until there are no more.
+  async function loadViolations() {
+    const pageSize = 1000;
+    for (let rows: ViolationRow[] = []; ; ) {
+      const { data, error } = await client
+        .from('violations')
+        .select(
+          'id, vehicle_id, description, issued_on, place, amount_due, paid_amount, status, seen_at',
+        )
+        .order('issued_on', { ascending: false })
+        .order('id')
+        .range(rows.length, rows.length + pageSize - 1);
+      if (error) throw error;
+      rows = [...rows, ...data];
+      if (data.length < pageSize) return rows;
+    }
+  }
+
   return {
     isSample: false,
     watchSignedIn(onChange) {
@@ -74,22 +104,16 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     },
     async load() {
       const [vehicles, violations] = await Promise.all([
-        client.from('vehicles').select('id, plate, state, nickname, last_checked_at, paid_total, paid_count').order('created_at'),
-        client
-          .from('violations')
-          .select('id, vehicle_id, description, issued_on, place, amount_due, paid_amount, status, seen_at')
-          .order('issued_on', { ascending: false }),
+        client.from('vehicles').select('id, plate, state, nickname, last_checked_at').order('created_at'),
+        loadViolations(),
       ]);
       if (vehicles.error) throw vehicles.error;
-      if (violations.error) throw violations.error;
       return {
-        vehicles: vehicles.data.map(({ last_checked_at, paid_total, paid_count, ...vehicle }) => ({
+        vehicles: vehicles.data.map(({ last_checked_at, ...vehicle }) => ({
           ...vehicle,
           lastCheckedAt: last_checked_at,
-          paidTotal: Number(paid_total ?? 0),
-          paidCount: paid_count ?? 0,
         })),
-        violations: violations.data.map((row) => ({
+        violations: violations.map((row) => ({
           id: row.id,
           vehicleId: row.vehicle_id,
           description: row.description,

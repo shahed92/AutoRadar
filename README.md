@@ -12,7 +12,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | --- | --- |
 | 1 | The screens, with made-up data |
 | 2 | Real login and private, saved vehicles |
-| 3 | Real NYC violations for each vehicle |
+| 3 | Real NYC violations for each vehicle, with totals due and paid, by year or by dates |
 
 ## Features
 
@@ -78,6 +78,6 @@ a key that starts with `sb_secret_` in this project: the code is public.
 This starts a throwaway database and checks that one person cannot see or change
 another person's vehicles. It needs Postgres installed.
 
-## Check how NYC's records are read
+## Check how NYC's records and dates are read
 
-    node --test supabase/functions/check-violations/nyc.test.mjs
+    node --test supabase/functions/check-violations/nyc.test.mjs src/period.test.mjs

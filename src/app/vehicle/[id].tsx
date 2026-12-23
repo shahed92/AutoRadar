@@ -3,16 +3,26 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { messageFor } from '../../backend/types';
+import { PeriodPicker } from '../../components/period-picker';
 import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
 import { formatDate, formatMoney, formatWhen } from '../../format';
+import { addUp, within, yearsOf, type Period } from '../../period';
 import { useAppState } from '../../state/app-state';
+
+const PAGE = 50;
 
 export default function VehicleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { vehicles, violations, loading, checking, removeVehicle, markSeen } = useAppState();
   const vehicle = vehicles.find((v) => v.id === id);
   const items = violations.filter((t) => t.vehicleId === id);
-  const due = items.reduce((sum, t) => sum + t.amountDue, 0);
+
+  const [period, setPeriod] = useState<Period | null>(null);
+  const [visible, setVisible] = useState(PAGE);
+  const chosen = within(items, period);
+  const due = addUp(chosen.map((t) => t.amountDue));
+  const dueElsewhere = addUp([...items.map((t) => t.amountDue), -due]);
+  const paidTickets = chosen.filter((t) => t.paidAmount > 0);
 
   // Remember which ones were new, so the label stays visible here
   // while the reminder on the previous screen is cleared.
@@ -43,23 +53,38 @@ export default function VehicleDetail() {
 
   return (
     <Screen>
-      <View style={styles.top}>
-        <Plate plate={vehicle.plate} state={vehicle.state} />
-        <View>
+      <Plate plate={vehicle.plate} state={vehicle.state} />
+
+      {items.length > 0 ? (
+        <PeriodPicker
+          years={yearsOf(items)}
+          onChange={(next) => {
+            setPeriod(next);
+            setVisible(PAGE);
+          }}
+        />
+      ) : null}
+
+      <View style={styles.totals}>
+        <View style={styles.totalBox}>
           <Text style={styles.total}>{formatMoney(due)}</Text>
-          <Text style={styles.detail}>due in total</Text>
+          <Text style={styles.detail}>due {period?.label ?? 'in total'}</Text>
         </View>
-        {vehicle.paidCount > 0 ? (
-          <View>
-            <Text style={[styles.total, { color: colors.paid }]}>
-              {formatMoney(vehicle.paidTotal)}
-            </Text>
-            <Text style={styles.detail}>
-              paid so far, on {vehicle.paidCount} {vehicle.paidCount === 1 ? 'ticket' : 'tickets'}
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.totalBox}>
+          <Text style={[styles.total, { color: colors.paid }]}>
+            {formatMoney(addUp(paidTickets.map((t) => t.paidAmount)))}
+          </Text>
+          <Text style={styles.detail}>
+            paid {period?.label ?? 'so far'}, on {paidTickets.length}{' '}
+            {paidTickets.length === 1 ? 'ticket' : 'tickets'}
+          </Text>
+        </View>
       </View>
+      {dueElsewhere > 0 ? (
+        <Text style={styles.elsewhere}>
+          You also have {formatMoney(dueElsewhere)} due on tickets outside these dates.
+        </Text>
+      ) : null}
 
       {items.length === 0 ? (
         <Text style={styles.detail}>
@@ -69,9 +94,11 @@ export default function VehicleDetail() {
               ? 'Checking NYC records…'
               : 'This plate has not been checked yet.'}
         </Text>
+      ) : chosen.length === 0 ? (
+        <Text style={styles.detail}>No tickets {period?.label}.</Text>
       ) : (
         <View>
-          {items.map((item) => (
+          {chosen.slice(0, visible).map((item) => (
             <View key={item.id} style={styles.row}>
               <View style={styles.rowText}>
                 {newIds.includes(item.id) ? <Text style={styles.newLabel}>New</Text> : null}
@@ -91,13 +118,19 @@ export default function VehicleDetail() {
         </View>
       )}
 
+      {chosen.length > visible ? (
+        <Button
+          kind="quiet"
+          label={`Show more (${chosen.length - visible} left)`}
+          onPress={() => setVisible(visible + PAGE)}
+        />
+      ) : null}
+
       <Text style={styles.detail}>
         {vehicle.lastCheckedAt ? `Last checked ${formatWhen(vehicle.lastCheckedAt)}. ` : ''}
         Includes New York City parking tickets and camera violations. New ones can take a week or
         more to appear. Tickets from police traffic stops and other cities are not included.
-        {vehicle.paidCount > 0
-          ? ' The paid total covers every NYC record for this plate, including late fees and older tickets not listed here.'
-          : ''}
+        {period ? ' Dates are the day each ticket was issued, not the day it was paid.' : ''}
       </Text>
 
       {confirming ? (
@@ -128,8 +161,10 @@ export default function VehicleDetail() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
-  total: { fontSize: 32, lineHeight: 36, fontWeight: '800', color: colors.ink },
+  totals: { flexDirection: 'row', gap: 16 },
+  totalBox: { flex: 1, gap: 2 },
+  elsewhere: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.alert },
+  total: { fontSize: 28, lineHeight: 33, fontWeight: '800', color: colors.ink },
   row: {
     flexDirection: 'row',
     gap: 16,

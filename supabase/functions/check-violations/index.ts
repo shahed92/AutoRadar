@@ -2,13 +2,13 @@
 // The app asks for this after sign-in and after a vehicle is added.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { addUpPaid, lookUp, SOURCE } from './nyc.ts';
+import { lookUp } from './nyc.ts';
 
 const HOUR = 60 * 60 * 1000;
 // NYC changes its records at most once a day, so asking more often finds nothing new.
 const CHECK_AGAIN_AFTER = 6 * HOUR;
-const KEEP_SETTLED_FOR = 365 * 24 * HOUR;
 const MOST_VEHICLES = 25;
+const SAVE_AT_ONCE = 1000;
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const publishableKey = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
@@ -27,36 +27,25 @@ type Vehicle = {
   plate: string;
   state: string;
   last_checked_at: string | null;
-  paid_total: number | null;
 };
 
 async function check(vehicle: Vehicle) {
   const found = await lookUp(vehicle.plate, vehicle.state);
 
-  const { data: saved, error: savedError } = await admin
-    .from('violations')
-    .select('source_id')
-    .eq('vehicle_id', vehicle.id)
-    .eq('source', SOURCE);
-  if (savedError) throw savedError;
-  const savedIds = new Set(saved.map((row) => row.source_id));
+  const rows = found.map((v) => ({
+    ...v,
+    vehicle_id: vehicle.id,
+    // Tickets that existed before the vehicle was added are not news.
+    ...(vehicle.last_checked_at ? {} : { seen_at: new Date().toISOString() }),
+  }));
 
-  // Keep everything still owed, the past year of settled ones, and updates to ones we have.
-  const yearAgo = new Date(Date.now() - KEEP_SETTLED_FOR).toISOString().slice(0, 10);
-  const rows = found
-    .filter((v) => v.amount_due > 0 || v.issued_on >= yearAgo || savedIds.has(v.source_id))
-    .map((v) => ({
-      ...v,
-      vehicle_id: vehicle.id,
-      // Tickets that existed before the vehicle was added are not news.
-      ...(vehicle.last_checked_at ? {} : { seen_at: new Date().toISOString() }),
-    }));
-
-  if (rows.length > 0) {
+  for (let i = 0; i < rows.length; i += SAVE_AT_ONCE) {
     const { error } = await admin
       .from('violations')
-      .upsert(rows, { onConflict: 'vehicle_id,source,source_id' });
+      .upsert(rows.slice(i, i + SAVE_AT_ONCE), { onConflict: 'vehicle_id,source,source_id' });
     if (error) throw error;
+  }
+  if (rows.length > 0) {
     // A ticket that is already settled needs no reminder.
     const { error: seenError } = await admin
       .from('violations')
@@ -69,7 +58,7 @@ async function check(vehicle: Vehicle) {
 
   const { error } = await admin
     .from('vehicles')
-    .update({ last_checked_at: new Date().toISOString(), ...addUpPaid(found) })
+    .update({ last_checked_at: new Date().toISOString() })
     .eq('id', vehicle.id);
   if (error) throw error;
 }
@@ -92,7 +81,7 @@ Deno.serve(async (request) => {
   // Read as the person, so the database rules decide which vehicles they get.
   const { data, error } = await asPerson
     .from('vehicles')
-    .select('id, plate, state, last_checked_at, paid_total')
+    .select('id, plate, state, last_checked_at')
     .order('last_checked_at', { nullsFirst: true })
     .limit(MOST_VEHICLES);
   if (error) {
@@ -103,7 +92,6 @@ Deno.serve(async (request) => {
   const due = (data as Vehicle[]).filter(
     (v) =>
       !v.last_checked_at ||
-      v.paid_total === null || // Checked before we started adding up payments.
       Date.now() - Date.parse(v.last_checked_at) > CHECK_AGAIN_AFTER,
   );
   let failed = 0;

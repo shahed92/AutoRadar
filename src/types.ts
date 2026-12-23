@@ -7,9 +7,6 @@ export type Vehicle = {
   nickname: string;
   /** When we last compared this plate with NYC's records; null means not yet. */
   lastCheckedAt: string | null;
-  /** Everything NYC has recorded as paid for this plate, and on how many tickets. */
-  paidTotal: number;
-  paidCount: number;
 };
 
 export type NewVehicle = Pick<Vehicle, 'plate' | 'state' | 'nickname'>;

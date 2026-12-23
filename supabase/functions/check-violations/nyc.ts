@@ -75,13 +75,6 @@ export function toViolation(record: NycRecord) {
   };
 }
 
-/** Adds up in cents, because adding dollars with decimals can drift by a cent. */
-export function addUpPaid(violations: { paid_amount: number }[]) {
-  const paid = violations.filter((v) => v.paid_amount > 0);
-  const cents = paid.reduce((sum, v) => sum + Math.round(v.paid_amount * 100), 0);
-  return { paid_total: cents / 100, paid_count: paid.length };
-}
-
 /** Only the plate and state are sent to NYC, never anything about the person. */
 export async function lookUp(plate: string, state: string) {
   const query = new URLSearchParams({
