@@ -10,6 +10,7 @@ import { FriendlyError, type Backend } from './types';
 type ViolationRow = {
   id: string;
   vehicle_id: string;
+  source_id: string;
   description: string;
   issued_on: string;
   place: string;
@@ -67,7 +68,7 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       const { data, error } = await client
         .from('violations')
         .select(
-          'id, vehicle_id, description, issued_on, place, amount_due, paid_amount, status, seen_at',
+          'id, vehicle_id, source_id, description, issued_on, place, amount_due, paid_amount, status, seen_at',
         )
         .order('issued_on', { ascending: false })
         .order('id')
@@ -116,6 +117,7 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
         violations: violations.map((row) => ({
           id: row.id,
           vehicleId: row.vehicle_id,
+          ticketNumber: row.source_id,
           description: row.description,
           issuedOn: row.issued_on,
           place: row.place,

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { messageFor } from '../../backend/types';
 import { PeriodPicker } from '../../components/period-picker';
@@ -10,6 +10,9 @@ import { addUp, within, yearsOf, type Period } from '../../period';
 import { useAppState } from '../../state/app-state';
 
 const PAGE = 50;
+
+// The city's own search-and-pay page. AutoRadar only opens it and never handles a payment.
+const PAY_ADDRESS = 'https://a836-citypay.nyc.gov/citypay/Parking';
 
 export default function VehicleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +32,7 @@ export default function VehicleDetail() {
   const [newIds, setNewIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
+  const [payError, setPayError] = useState('');
 
   const unseen = items.filter((t) => t.isNew && !newIds.includes(t.id)).map((t) => t.id);
   const unseenKey = unseen.join();
@@ -86,6 +90,27 @@ export default function VehicleDetail() {
         </Text>
       ) : null}
 
+      {due + dueElsewhere > 0 ? (
+        <View style={styles.pay}>
+          <Button
+            label="Pay on NYC's website"
+            onPress={async () => {
+              setPayError('');
+              try {
+                await Linking.openURL(PAY_ADDRESS);
+              } catch {
+                setPayError(`We could not open the page. Go to ${PAY_ADDRESS} in your browser.`);
+              }
+            }}
+          />
+          <ErrorText>{payError}</ErrorText>
+          <Text style={styles.detail}>
+            Search there for plate {vehicle.plate} ({vehicle.state}) or a ticket number below. You
+            pay the city directly. A payment can take a few days to show here.
+          </Text>
+        </View>
+      ) : null}
+
       {items.length === 0 ? (
         <Text style={styles.detail}>
           {vehicle.lastCheckedAt
@@ -106,6 +131,9 @@ export default function VehicleDetail() {
                 <Text style={styles.detail}>
                   {[formatDate(item.issuedOn), item.place].filter(Boolean).join(', ')}
                 </Text>
+                {item.status === 'due' ? (
+                  <Text style={styles.detail}>Ticket {item.ticketNumber}</Text>
+                ) : null}
                 {item.status === 'due' && item.paidAmount > 0 ? (
                   <Text style={styles.detail}>{formatMoney(item.paidAmount)} already paid</Text>
                 ) : null}
@@ -161,6 +189,7 @@ export default function VehicleDetail() {
 }
 
 const styles = StyleSheet.create({
+  pay: { gap: 8 },
   totals: { flexDirection: 'row', gap: 16 },
   totalBox: { flex: 1, gap: 2 },
   elsewhere: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.alert },

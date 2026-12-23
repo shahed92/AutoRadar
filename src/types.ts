@@ -14,6 +14,8 @@ export type NewVehicle = Pick<Vehicle, 'plate' | 'state' | 'nickname'>;
 export type Violation = {
   id: string;
   vehicleId: string;
+  /** The number printed on the ticket, which NYC calls the violation or summons number. */
+  ticketNumber: string;
   description: string;
   issuedOn: string; // year-month-day, such as 2026-12-16
   place: string;

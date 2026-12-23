@@ -10,6 +10,7 @@ export const sampleViolations: Violation[] = [
   {
     id: 't1',
     vehicleId: 'v1',
+    ticketNumber: '0000000001',
     description: 'Speed camera in a school zone',
     issuedOn: '2026-12-16',
     place: 'Queens',
@@ -21,6 +22,7 @@ export const sampleViolations: Violation[] = [
   {
     id: 't2',
     vehicleId: 'v1',
+    ticketNumber: '0000000002',
     description: 'No parking, street cleaning',
     issuedOn: '2026-11-09',
     place: 'Manhattan',
@@ -32,6 +34,7 @@ export const sampleViolations: Violation[] = [
   {
     id: 't3',
     vehicleId: 'v1',
+    ticketNumber: '0000000003',
     description: 'Red light camera',
     issuedOn: '2026-08-03',
     place: 'Brooklyn',
@@ -43,6 +46,7 @@ export const sampleViolations: Violation[] = [
   {
     id: 't4',
     vehicleId: 'v1',
+    ticketNumber: '0000000004',
     description: 'Expired meter',
     issuedOn: '2024-05-14',
     place: 'Queens',
