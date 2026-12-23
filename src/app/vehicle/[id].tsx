@@ -106,7 +106,7 @@ export default function VehicleDetail() {
       {due + dueElsewhere > 0 ? (
         <View style={styles.pay}>
           <Button
-            label="Copy plate and open NYC's website"
+            label="Copy plate and pay on NYC's site"
             onPress={async () => {
               setPayError('');
               // Copy without waiting: browsers only open a new tab as a direct result of the tap.
