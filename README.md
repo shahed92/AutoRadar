@@ -4,9 +4,9 @@ AutoRadar helps drivers keep track of their vehicles in one place, starting with
 reminders when a New York City traffic violation appears on a plate.
 One app for iPhone, Android and the browser.
 
-**Status: step 2, in progress.** The code for real login and saved vehicles is written
-and waits for a Supabase project to connect to. Until then the app runs with made-up
-data. There is no violation lookup or reminder yet.
+**Status: step 2, in progress.** The database and its access rules are live in Supabase.
+Login codes still need an email service before anyone can sign in. Without the settings
+below, the app runs with made-up data. There is no violation lookup or reminder yet.
 
 ## Features
 
