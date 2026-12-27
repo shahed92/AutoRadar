@@ -42,6 +42,18 @@ export function readDate(text: string) {
   return `${match[3]}-${match[1].padStart(2, '0')}-${match[2].padStart(2, '0')}`;
 }
 
+/** NYC gives 30 days to pay or dispute before it starts adding late fees. */
+const DAYS_TO_PAY = 30;
+
+/**
+ * Our own calculation, because NYC's records do not list a due date: 30 days after the issue date.
+ * For camera tickets NYC counts from the mailed notice, so the real date can be later than this.
+ */
+export function dueDate(issuedOn: string) {
+  const [year, month, day] = issuedOn.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + DAYS_TO_PAY)).toISOString().slice(0, 10);
+}
+
 /** Today in the person's own time zone, as month/day/year. */
 export function today() {
   const now = new Date();

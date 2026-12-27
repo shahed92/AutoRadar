@@ -12,7 +12,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | --- | --- |
 | 1 | The screens, with made-up data |
 | 2 | Real login and private, saved vehicles |
-| 3 | Real NYC violations for each vehicle, with totals due and paid, by year or by dates |
+| 3 | Real NYC violations for each vehicle, with due dates, totals due and paid, by year or by dates |
 
 ## Features
 
@@ -65,6 +65,13 @@ Expo Go is a free app that opens AutoRadar on a phone while we are building it.
 - `supabase/migrations/` holds the database tables and the rules for who sees what.
 - `supabase/functions/check-violations/` looks plates up in
   [NYC's public records](https://data.cityofnewyork.us/d/nc67-uf89) and saves the results.
+
+## How due dates work
+
+NYC's records have no due date, so the app shows 30 days after the issue date. That is
+[how long NYC gives](https://www.nyc.gov/main/services/parking-and-camera-tickets) before
+late fees start. For camera tickets NYC counts from the notice it mails, so the real
+date can be later.
 
 ## Connect it to Supabase
 

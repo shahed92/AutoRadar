@@ -7,7 +7,7 @@ import { messageFor } from '../../backend/types';
 import { PeriodPicker } from '../../components/period-picker';
 import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
 import { formatDate, formatMoney, formatWhen } from '../../format';
-import { addUp, within, yearsOf, type Period } from '../../period';
+import { addUp, dueDate, readDate, today, within, yearsOf, type Period } from '../../period';
 import { useAppState } from '../../state/app-state';
 
 const PAGE = 50;
@@ -27,6 +27,7 @@ export default function VehicleDetail() {
   const chosen = within(items, period);
   const due = addUp(chosen.map((t) => t.amountDue));
   const dueElsewhere = addUp([...items.map((t) => t.amountDue), -due]);
+  const now = readDate(today()) ?? '';
   const paidTickets = chosen.filter((t) => t.paidAmount > 0);
 
   // Remember which ones were new, so the label stays visible here
@@ -154,6 +155,13 @@ export default function VehicleDetail() {
                   {[formatDate(item.issuedOn), item.place].filter(Boolean).join(', ')}
                 </Text>
                 {item.status === 'due' ? (
+                  dueDate(item.issuedOn) < now ? (
+                    <Text style={styles.late}>Was due {formatDate(dueDate(item.issuedOn))}</Text>
+                  ) : (
+                    <Text style={styles.dueBy}>Due by {formatDate(dueDate(item.issuedOn))}</Text>
+                  )
+                ) : null}
+                {item.status === 'due' ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Copy ticket number ${item.ticketNumber}`}
@@ -179,6 +187,13 @@ export default function VehicleDetail() {
           ))}
         </View>
       )}
+
+      {due > 0 ? (
+        <Text style={styles.detail}>
+          Due dates are worked out by AutoRadar as 30 days after the issue date, because NYC&apos;s
+          records do not list them. For a camera ticket, go by the notice NYC mailed you.
+        </Text>
+      ) : null}
 
       {chosen.length > visible ? (
         <Button
@@ -251,5 +266,7 @@ const styles = StyleSheet.create({
   },
   name: { fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.ink },
   detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
+  dueBy: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.ink },
+  late: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.alert },
   amount: { fontSize: 20, fontWeight: '700', color: colors.ink },
 });

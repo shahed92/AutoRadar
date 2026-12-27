@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { addUp, readDate, typeDate, within, yearPeriod, yearsOf } from './period.ts';
+import { addUp, dueDate, readDate, typeDate, within, yearPeriod, yearsOf } from './period.ts';
 
 const tickets = ['2026-02-01', '2024-12-31', '2024-01-04', '2024-01-03', '2023-12-31'].map(
   (issuedOn) => ({ issuedOn }),
@@ -34,5 +34,12 @@ test('slashes are added while typing, and can be deleted', () => {
   assert.equal(typeDate('010'), '01/0');
   assert.equal(typeDate('01/'), '01/');
   assert.equal(typeDate('1/4/2024'), '1/4/2024');
+});
+test('a ticket is due 30 days after it was issued', () => {
+  assert.equal(dueDate('2026-12-01'), '2026-12-31');
+  assert.equal(dueDate('2026-12-16'), '2027-01-15');
+  assert.equal(dueDate('2024-01-31'), '2024-03-01');
+  assert.equal(dueDate('2025-01-31'), '2025-03-02');
+  assert.equal(dueDate('2026-10-20'), '2026-11-19');
 });
 test('money adds up to the cent', () => assert.equal(addUp([0.1, 0.2, 68.14]), 68.44));
