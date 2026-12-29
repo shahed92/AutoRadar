@@ -1,20 +1,29 @@
 // The logo and the line icons used in the menu.
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '../theme';
 
+/** A car under two radar arcs. On light pages it sits on a dark tile, so the yellow stays clear. */
 export function Logo({ size = 40 }: { size?: number }) {
-  const { colors } = useTheme();
+  const { name } = useTheme();
+  const tile = name === 'light';
   return (
-    <Svg width={size} height={(size * 76) / 92} viewBox="0 0 92 76" aria-hidden>
-      <G fill="none" stroke={colors.yellow} strokeLinecap="round">
-        <Path d="M12 70A42.2 42.2 0 1 1 80 70" strokeWidth={7.6} />
-        <Path d="M25 58.5A25 25 0 1 1 67 58.5" strokeWidth={7.2} />
+    <Svg
+      width={size}
+      height={size}
+      viewBox={tile ? '89 95 1072 1072' : '188 195 872 872'}
+      aria-hidden
+    >
+      {tile ? <Rect x={89} y={95} width={1072} height={1072} rx={230} fill="#0a0b0e" /> : null}
+      <G fill="none" stroke="#fecd04" strokeWidth={74} strokeLinecap="round">
+        <Path d="M236 567A393.6 393.6 0 0 1 1012 567" />
+        <Path d="M374 563A265 265 0 0 1 874 563" />
       </G>
-      <G fill={colors.yellow}>
-        <Path d="M35.5 47C35.5 39 40 35 46 35S56.5 39 56.5 47C56.5 49.2 54 49.8 52.5 48.2 49 44.5 43 44.5 39.5 48.2 38 49.8 35.5 49.2 35.5 47Z" />
-        <Path d="M46 55.5C48.5 60 54 63 54 68A8 8 0 0 1 38 68C38 63 43.5 60 46 55.5Z" />
-      </G>
+      <Path
+        fill="#fecd04"
+        fillRule="evenodd"
+        d="M625 546C560 546 510 549 484 557C455 565 433 583 416 610L362 701C355 684 342 675 325 675H298C268 675 251 691 251 710C251 729 266 743 288 743H320C284 768 262 803 262 846V943C262 964 273 980 291 986V1025C291 1046 307 1061 328 1061H372C393 1061 408 1046 408 1025V987H844V1025C844 1046 860 1061 881 1061H923C944 1061 960 1046 960 1025V985C978 979 989 964 989 943V846C989 803 967 768 931 743H964C986 743 1001 729 1001 710C1001 691 984 676 950 676H927C910 676 897 684 890 701L837 610C820 583 798 565 769 557C743 549 690 546 625 546ZM387 731H865L807 625C797 607 785 598 768 595C740 590 690 588 625 588C560 588 512 590 487 595C470 598 456 607 446 625ZM332 804L455 833C467 836 474 842 480 852L488 866C494 877 488 885 476 885H360C345 885 334 877 327 864C320 850 315 836 311 824C308 811 317 801 332 804ZM919 804L799 833C787 836 780 842 774 852L767 866C761 877 767 885 779 885H892C907 885 918 877 925 864C932 850 936 836 940 824C943 811 934 801 919 804Z"
+      />
     </Svg>
   );
 }
