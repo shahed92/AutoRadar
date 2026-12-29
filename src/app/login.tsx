@@ -1,11 +1,27 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
-import { Button, ErrorText, Field, SampleNote, Screen } from '../components/ui';
+import { GoogleLogo } from '../components/art';
+import { Button, ErrorText, Field, SampleNote } from '../components/ui';
 import { themed } from '../theme';
+
+/** A white card on the warm background, like the welcome page. */
+function Card({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={styles.around}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      <View style={styles.card}>{children}</View>
+    </ScrollView>
+  );
+}
 
 export default function Login() {
   const styles = useStyles();
@@ -19,6 +35,21 @@ export default function Login() {
   useEffect(() => {
     // The button only appears once Google sign-in is set up, so it can never be a dead end.
     backend.googleReady().then(setGoogleReady, () => {});
+  }, []);
+
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    backend.googleFailed().then((failed) => {
+      if (failed) {
+        setGoogleError('Google sign-in did not finish. Try again, or use a code by email.');
+        // Take the problem out of the address, so refreshing the page does not repeat it.
+        router.setParams({ code: undefined, error: undefined });
+        router.setParams({ error_code: undefined, error_description: undefined });
+      }
+      // Opening or refreshing this address directly starts at the welcome page instead.
+      else if (!router.canGoBack()) return router.replace('/');
+      setChecked(true);
+    });
   }, []);
 
   async function sendCode() {
@@ -49,9 +80,11 @@ export default function Login() {
     }
   }
 
+  if (!checked) return null;
+
   if (codeSent) {
     return (
-      <Screen>
+      <Card>
         <Text accessibilityRole="header" style={styles.title}>
           Enter your code
         </Text>
@@ -85,12 +118,12 @@ export default function Login() {
             setError('');
           }}
         />
-      </Screen>
+      </Card>
     );
   }
 
   return (
-    <Screen>
+    <Card>
       <Text accessibilityRole="header" style={styles.title}>
         Sign in
       </Text>
@@ -98,11 +131,13 @@ export default function Login() {
         Add your plate and we email you when a new ticket appears and before one is due. New here?
         Your account is made the first time you sign in.
       </Text>
+      <ErrorText>{googleError}</ErrorText>
       {googleReady ? (
         <View style={styles.google}>
           <Button
             kind="outline"
             label="Continue with Google"
+            icon={<GoogleLogo size={22} />}
             onPress={async () => {
               setGoogleError('');
               try {
@@ -112,8 +147,11 @@ export default function Login() {
               }
             }}
           />
-          <ErrorText>{googleError}</ErrorText>
-          <Text style={styles.or}>or get a code by email</Text>
+          <View style={styles.divider}>
+            <View style={styles.line} />
+            <Text style={styles.or}>or get a code by email</Text>
+            <View style={styles.line} />
+          </View>
         </View>
       ) : null}
       <Field
@@ -129,18 +167,35 @@ export default function Login() {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <Button kind="outline" label="Send me a code" onPress={sendCode} />
-      {router.canGoBack() ? null : (
-        <Button kind="quiet" label="About AutoRadar" onPress={() => router.replace('/')} />
-      )}
+      <Button label="Send me a code" onPress={sendCode} />
+      <Button kind="quiet" label="Back to the welcome page" onPress={() => router.dismissTo('/')} />
       <SampleNote>Preview: use a made-up address. Nothing you type is sent or saved.</SampleNote>
-    </Screen>
+    </Card>
   );
 }
 
 const useStyles = themed((colors) => ({
-  title: { fontSize: 34, lineHeight: 38, fontWeight: '800', color: colors.ink },
+  page: { flex: 1, backgroundColor: colors.backdrop },
+  around: { padding: 16, paddingBottom: 40, alignItems: 'center' },
+  card: {
+    width: '100%',
+    maxWidth: 520,
+    gap: 20,
+    padding: 28,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    boxShadow: '0 4px 20px rgba(120, 85, 0, 0.12)',
+  },
+  title: {
+    fontSize: 38,
+    lineHeight: 42,
+    fontWeight: '900',
+    letterSpacing: -1.2,
+    color: colors.ink,
+  },
   intro: { fontSize: 17, lineHeight: 25, color: colors.muted },
-  google: { gap: 12 },
+  google: { gap: 20 },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  line: { flex: 1, height: 1, backgroundColor: colors.line },
   or: { fontSize: 15, color: colors.muted, textAlign: 'center' },
 }));

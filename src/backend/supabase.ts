@@ -58,7 +58,8 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     },
   });
 
-  const backFromGoogle = finishGoogleSignIn(client);
+  const backFromGoogle = finishGoogleSignIn(client).catch(() => false);
+  let toldAboutGoogle = false;
 
   // Phones pause apps in the background, so renew the login only while the app is open.
   if (Platform.OS !== 'web') {
@@ -114,6 +115,11 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: publishableKey } });
       if (!response.ok) return false;
       return (await response.json()).external?.google === true;
+    },
+    async googleFailed() {
+      const failed = !(await backFromGoogle) && !toldAboutGoogle;
+      if (failed) toldAboutGoogle = true;
+      return failed;
     },
     signInWithGoogle: () => signInWithGoogle(client),
     search: searchNyc,

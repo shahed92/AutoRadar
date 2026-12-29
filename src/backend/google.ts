@@ -19,4 +19,6 @@ export async function signInWithGoogle(client: SupabaseClient) {
 }
 
 /** Only browsers need this. On a phone, signInWithGoogle does the whole job. */
-export async function finishGoogleSignIn(_client: SupabaseClient) {}
+export async function finishGoogleSignIn(_client: SupabaseClient) {
+  return true;
+}

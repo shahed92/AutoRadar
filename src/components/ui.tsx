@@ -1,10 +1,11 @@
 // The small building blocks every screen shares, so the app looks the same throughout.
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { backend } from '../backend';
-import { SunMoon } from './art';
+import { Logo, SunMoon } from './art';
 import { brand, themed, useTheme } from '../theme';
 
 export function Screen({ children }: { children: ReactNode }) {
@@ -29,6 +30,22 @@ export function SampleNote({ children }: { children: string }) {
   return <Text style={styles.sampleNote}>{children}</Text>;
 }
 
+/** The logo and name at the top of a page. Pressing it goes to the home page. */
+export function HomeLink() {
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="AutoRadar home"
+      onPress={() => router.dismissTo('/')}
+      style={styles.homeLink}
+    >
+      <Logo size={36} />
+      <Text style={styles.homeName}>AutoRadar</Text>
+    </Pressable>
+  );
+}
+
 /** Switches between light and dark. Shows what you get when you press it. */
 export function ThemeButton() {
   const styles = useStyles();
@@ -51,11 +68,13 @@ export function Button({
   accessibilityLabel,
   onPress,
   kind = 'primary',
+  icon,
 }: {
   label: string;
   accessibilityLabel?: string;
   onPress: () => void | Promise<void>;
   kind?: 'primary' | 'outline' | 'quiet' | 'danger';
+  icon?: ReactNode;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -83,6 +102,7 @@ export function Button({
         (pressed || busy) && { opacity: 0.6 },
       ]}
     >
+      {icon}
       <Text
         style={[
           styles.buttonText,
@@ -149,8 +169,12 @@ const useStyles = themed((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.field,
   },
+  homeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  homeName: { fontSize: 23, fontWeight: '800', letterSpacing: -0.5, color: colors.ink },
   button: {
-    minHeight: 50,
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 52,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -158,7 +182,7 @@ const useStyles = themed((colors) => ({
   },
   buttonPrimary: { backgroundColor: brand.yellow },
   buttonOutline: { borderWidth: 1, borderColor: colors.border },
-  buttonText: { fontSize: 17, fontWeight: '600', color: colors.ink },
+  buttonText: { fontSize: 18, fontWeight: '700', color: colors.ink },
   label: { fontSize: 15, fontWeight: '600', color: colors.ink },
   input: {
     minHeight: 50,

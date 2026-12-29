@@ -15,7 +15,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | 2 | Real login and private, saved vehicles |
 | 3 | Real NYC violations for each vehicle, with due dates, totals due and paid, by year or by dates |
 | 4 | A check every morning, with emails about new tickets and tickets due soon |
-| 4+ | A welcome page, a public ticket search, Google sign-in, and a light and dark look |
+| 4+ | A welcome page, a public ticket search, Google sign-in, with light and dark colors |
 
 ## Features
 

@@ -1,11 +1,11 @@
 // What the home page shows to people who are not signed in.
 import { router } from 'expo-router';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CarScene, FeatureIcon, Logo } from './art';
-import { Button, ThemeButton } from './ui';
+import { Arrow, CarScene, FeatureIcon, Logo } from './art';
+import { ThemeButton } from './ui';
 import { brand, themed } from '../theme';
 
 const features = [
@@ -29,192 +29,306 @@ const steps = [
 function TextLink({
   label,
   onPress,
+  size,
   strong,
 }: {
   label: string;
   onPress: () => void;
+  size: number;
   strong?: boolean;
 }) {
   const styles = useStyles();
   return (
     <Pressable accessibilityRole="link" onPress={onPress} style={styles.linkArea}>
-      <Text style={[styles.link, strong && styles.linkStrong]}>{label}</Text>
+      <Text style={[strong ? styles.linkStrong : styles.link, { fontSize: size }]}>{label}</Text>
     </Pressable>
   );
 }
 
+function BigButton({
+  label,
+  onPress,
+  u,
+  main,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  u: number;
+  main?: boolean;
+  children?: ReactNode;
+}) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        main ? styles.buttonMain : styles.buttonOutline,
+        {
+          height: Math.max(48, 60 * u),
+          borderRadius: 12 * u,
+          paddingHorizontal: (main ? 32 : 25) * u,
+          gap: 12 * u,
+        },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Text
+        style={[
+          styles.buttonText,
+          main && { color: brand.onYellow },
+          { fontSize: Math.max(17, 26 * u) },
+        ]}
+      >
+        {label}
+      </Text>
+      {children}
+    </Pressable>
+  );
+}
+
+// The design was drawn as a card 1215 wide and 802 tall for computers, and a phone screen 376 wide.
+// Every size below is from that drawing, times u, so the page keeps its proportions.
+const CARD = { width: 1215, height: 802 };
+const PHONE = 376;
+
 export function Welcome() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const wide = useWindowDimensions().width >= 900;
+  const window = useWindowDimensions();
+  const wide = window.width >= 900;
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   const [stepsTop, setStepsTop] = useState(0);
   const signIn = () => router.push('/login');
+  const search = () => router.push('/search');
 
-  const text = (
-    <View style={[styles.words, wide && styles.wordsWide]}>
-      <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
-        Drive more.{'\n'}
-        <Text style={{ color: brand.yellow }}>Worry less.</Text>
+  // On a computer, the whole card should fit in the window, as long as it stays easy to read.
+  const fitting = ((window.height - 64) * CARD.width) / CARD.height;
+  const cardWidth = Math.min(window.width - 48, 1440, Math.max(1040, fitting));
+  const u = wide ? cardWidth / CARD.width : Math.min(window.width, 480) / PHONE;
+
+  const title = (
+    <Text
+      accessibilityRole="header"
+      style={[
+        styles.title,
+        wide
+          ? { fontSize: 96 * u, lineHeight: 89 * u, letterSpacing: -3 * u }
+          : { fontSize: 55 * u, lineHeight: 53 * u, letterSpacing: -1.8 * u, textAlign: 'center' },
+      ]}
+    >
+      Drive more.{'\n'}
+      <Text style={{ color: brand.yellow }}>Worry less.</Text>
+    </Text>
+  );
+  const intro = 'Check NYC parking and camera tickets. Get reminders before payments are due.';
+
+  const howItWorks = (
+    <View style={{ gap: 24 }}>
+      <Text accessibilityRole="header" style={styles.heading}>
+        How it works
       </Text>
-      <Text style={[styles.intro, wide && styles.introWide]}>
-        Check NYC parking and camera tickets. Get reminders before payments are due.
-      </Text>
-      <View style={wide ? styles.buttonsWide : styles.buttons}>
-        <Button label="Get started →" accessibilityLabel="Get started" onPress={signIn} />
-        <Button kind="outline" label="Check tickets" onPress={() => router.push('/search')} />
+      <View style={wide ? styles.stepsWide : styles.steps}>
+        {steps.map(({ title: name, text }, i) => (
+          <View key={name} style={[styles.step, wide && { flex: 1 }]}>
+            <View style={styles.number}>
+              <Text style={styles.numberText}>{i + 1}</Text>
+            </View>
+            <View style={styles.stepText}>
+              <Text style={styles.stepName}>{name}</Text>
+              <Text style={styles.detail}>{text}</Text>
+            </View>
+          </View>
+        ))}
       </View>
-      <Text style={[styles.note, wide && { textAlign: 'left' }]}>
-        No account needed to check tickets.
-      </Text>
-      {wide ? null : (
-        <View style={styles.account}>
-          <Text style={styles.note}>Already have an account?</Text>
-          <TextLink label="Sign in" onPress={signIn} strong />
-        </View>
-      )}
     </View>
   );
+
+  if (!wide) {
+    return (
+      <ScrollView
+        style={{ flex: 1, backgroundColor: styles.card.backgroundColor }}
+        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 40 }}
+      >
+        <View style={[styles.phone, { width: PHONE * u, paddingHorizontal: 16 * u }]}>
+          <View style={[styles.phoneBar, { height: 76 * u }]}>
+            <Logo size={48 * u} />
+            <Text style={[styles.brandName, { fontSize: 31 * u }]}>AutoRadar</Text>
+            <View style={styles.phoneTheme}>
+              <ThemeButton />
+            </View>
+          </View>
+          <View style={{ alignItems: 'center', marginTop: 12 * u }}>
+            <CarScene width={340 * u} phone />
+          </View>
+          <View style={{ marginTop: 8 * u }}>{title}</View>
+          <Text
+            style={[
+              styles.intro,
+              { fontSize: 21.5 * u, lineHeight: 27 * u, marginTop: 14 * u, textAlign: 'center' },
+            ]}
+          >
+            {intro}
+          </Text>
+          <View style={{ gap: 12 * u, marginTop: 26 * u }}>
+            <BigButton label="Get started" onPress={signIn} u={0.94 * u} main>
+              <Arrow size={24 * u} />
+            </BigButton>
+            <BigButton label="Check tickets" onPress={search} u={0.94 * u} />
+          </View>
+          <View style={[styles.account, { marginTop: 12 * u }]}>
+            <Text style={[styles.note, { fontSize: 18.5 * u }]}>Already have an account?</Text>
+            <TextLink label="Sign in" onPress={signIn} size={18.5 * u} strong />
+          </View>
+          <View style={styles.phoneMore}>
+            <View style={{ gap: 14 }}>
+              {features.map(({ icon, label }) => (
+                <View key={icon} style={styles.phoneFeature}>
+                  <FeatureIcon name={icon} size={42} />
+                  <Text style={[styles.featureName, { fontSize: 20 }]}>{label}</Text>
+                </View>
+              ))}
+            </View>
+            {howItWorks}
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
       ref={page}
       style={styles.page}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 40 }}
+      contentContainerStyle={{ alignItems: 'center', gap: 32, paddingVertical: 32 }}
     >
-      <View style={wide && styles.barWide}>
-        <View style={[styles.width, styles.bar]}>
-          <View style={styles.brand}>
-            <Logo size={wide ? 48 : 40} />
-            <Text style={[styles.brandName, wide && { fontSize: 28 }]}>AutoRadar</Text>
+      <View style={[styles.card, { width: cardWidth }]}>
+        <View style={[styles.bar, { height: 101 * u, paddingHorizontal: 47 * u }]}>
+          <View style={[styles.brand, { gap: 16 * u }]}>
+            <Logo size={63 * u} />
+            <Text style={[styles.brandName, { fontSize: 39 * u }]}>AutoRadar</Text>
           </View>
-          <View style={styles.links}>
-            {wide ? (
-              <>
-                <TextLink
-                  label="How it works"
-                  onPress={() => page.current?.scrollTo({ y: stepsTop, animated: true })}
-                />
-                <TextLink label="Sign in" onPress={signIn} strong />
-              </>
-            ) : null}
+          <View style={[styles.brand, { gap: 44 * u }]}>
+            <TextLink
+              label="How it works"
+              size={Math.max(17, 24 * u)}
+              onPress={() => page.current?.scrollTo({ y: stepsTop - 32, animated: true })}
+            />
+            <TextLink label="Sign in" size={Math.max(17, 24 * u)} onPress={signIn} strong />
             <ThemeButton />
           </View>
         </View>
-      </View>
 
-      <View style={[styles.width, wide ? styles.heroWide : styles.hero]}>
-        {wide ? text : null}
-        <View style={wide ? styles.sceneWide : styles.scene}>
-          <CarScene />
+        <View style={{ height: 582 * u }}>
+          <View style={{ position: 'absolute', left: 520 * u, top: 31 * u }}>
+            <CarScene width={680 * u} phone={false} />
+          </View>
+          <View style={{ position: 'absolute', left: 41 * u, top: 82 * u }}>
+            {title}
+            <Text
+              style={[
+                styles.intro,
+                { width: 470 * u, fontSize: 30 * u, lineHeight: 34 * u, marginTop: 24 * u },
+              ]}
+            >
+              {intro}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 14 * u, marginTop: 38 * u }}>
+              <BigButton label="Get started" onPress={signIn} u={u} main>
+                <Arrow size={26 * u} />
+              </BigButton>
+              <BigButton label="Check tickets" onPress={search} u={u} />
+            </View>
+            <Text style={[styles.note, { fontSize: Math.max(16, 21 * u), marginTop: 17 * u }]}>
+              No account needed to check tickets.
+            </Text>
+          </View>
         </View>
-        {wide ? null : text}
-      </View>
 
-      <View style={styles.width}>
-        <View style={[styles.features, wide && styles.featuresWide]}>
+        <View style={[styles.features, { height: 118 * u, marginHorizontal: 37 * u }]}>
           {features.map(({ icon, label }, i) => (
             <View
               key={icon}
-              style={[
-                styles.feature,
-                wide && styles.featureWide,
-                wide && i > 0 && styles.featureLine,
-              ]}
+              style={[styles.feature, { gap: 20 * u, height: 54 * u }, i > 0 && styles.featureLine]}
             >
-              <FeatureIcon name={icon} />
-              <Text style={styles.featureName}>{label}</Text>
+              <FeatureIcon name={icon} size={62 * u} />
+              <Text style={[styles.featureName, { fontSize: 26 * u }]}>{label}</Text>
             </View>
           ))}
         </View>
       </View>
 
       <View
-        style={[styles.width, styles.how]}
+        style={[styles.card, { width: cardWidth, padding: 41 * u }]}
         onLayout={(event) => setStepsTop(event.nativeEvent.layout.y)}
       >
-        <Text accessibilityRole="header" style={styles.heading}>
-          How it works
-        </Text>
-        <View style={wide ? styles.stepsWide : styles.steps}>
-          {steps.map(({ title, text: detail }, i) => (
-            <View key={title} style={[styles.step, wide && { flex: 1 }]}>
-              <View style={styles.number}>
-                <Text style={styles.numberText}>{i + 1}</Text>
-              </View>
-              <View style={styles.stepText}>
-                <Text style={styles.featureName}>{title}</Text>
-                <Text style={styles.detail}>{detail}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
+        {howItWorks}
       </View>
     </ScrollView>
   );
 }
 
 const useStyles = themed((colors) => ({
-  page: { flex: 1, backgroundColor: colors.surface },
-  width: { width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 20 },
-  barWide: { borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 10 },
+  page: { flex: 1, backgroundColor: colors.backdrop },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    boxShadow: '0 4px 20px rgba(120, 85, 0, 0.12)',
+  },
   bar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: 64,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  brandName: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5, color: colors.ink },
-  links: { flexDirection: 'row', alignItems: 'center', gap: 28 },
+  brand: { flexDirection: 'row', alignItems: 'center' },
+  brandName: { fontWeight: '900', letterSpacing: -0.8, color: colors.ink },
   linkArea: { minHeight: 44, justifyContent: 'center' },
-  link: { fontSize: 17, color: colors.ink },
-  linkStrong: { fontWeight: '700', textDecorationLine: 'underline' },
-  hero: { gap: 12 },
-  heroWide: { flexDirection: 'row', alignItems: 'center', gap: 24, paddingVertical: 40 },
-  scene: { width: '100%', maxWidth: 480, alignSelf: 'center' },
-  sceneWide: { flex: 1.25 },
-  words: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16 },
-  wordsWide: { flex: 1, maxWidth: 520 },
-  title: {
-    fontSize: 46,
-    lineHeight: 50,
-    fontWeight: '900',
-    letterSpacing: -1.5,
-    textAlign: 'center',
+  link: { fontWeight: '600', letterSpacing: -0.3, color: colors.ink },
+  linkStrong: {
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    textDecorationLine: 'underline',
     color: colors.ink,
   },
-  titleWide: { fontSize: 76, lineHeight: 82, letterSpacing: -3, textAlign: 'left' },
-  intro: { fontSize: 19, lineHeight: 27, textAlign: 'center', color: colors.ink },
-  introWide: { fontSize: 24, lineHeight: 34, textAlign: 'left' },
-  buttons: { gap: 12, marginTop: 4 },
-  buttonsWide: { flexDirection: 'row', gap: 14, marginTop: 8 },
-  note: { fontSize: 16, lineHeight: 22, textAlign: 'center', color: colors.muted },
-  account: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
+  title: { fontWeight: '900', color: colors.ink },
+  intro: { fontWeight: '400', color: colors.ink },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  buttonMain: { backgroundColor: brand.yellow },
+  buttonOutline: { borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
+  buttonText: { fontWeight: '800', letterSpacing: -0.4, color: colors.ink },
+  note: { fontWeight: '400', color: colors.ink },
   features: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: 1.5,
+    borderTopColor: colors.line,
+  },
+  feature: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  featureLine: { borderLeftWidth: 1.5, borderLeftColor: colors.border },
+  featureName: { fontWeight: '600', letterSpacing: -0.4, color: colors.ink },
+  phone: { alignSelf: 'center' },
+  phoneBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  phoneTheme: { position: 'absolute', right: 0 },
+  phoneMore: {
     borderTopWidth: 1,
     borderTopColor: colors.line,
-    marginTop: 16,
-    paddingTop: 20,
-    gap: 12,
+    marginTop: 24,
+    paddingTop: 24,
+    gap: 40,
   },
-  featuresWide: { flexDirection: 'row', gap: 0, marginTop: 0, paddingTop: 28 },
-  feature: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52 },
-  featureWide: { flex: 1, justifyContent: 'center' },
-  featureLine: { borderLeftWidth: 1, borderLeftColor: colors.line },
-  featureName: { fontSize: 19, lineHeight: 25, fontWeight: '700', color: colors.ink },
-  how: { paddingTop: 56, gap: 24 },
-  heading: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    color: colors.ink,
-  },
+  phoneFeature: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  account: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
+  heading: { fontSize: 30, lineHeight: 36, fontWeight: '800', color: colors.ink },
   steps: { gap: 24 },
   stepsWide: { flexDirection: 'row', gap: 32 },
   step: { flexDirection: 'row', gap: 16 },
   stepText: { flex: 1, gap: 4 },
+  stepName: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: colors.ink },
   number: {
     width: 36,
     height: 36,

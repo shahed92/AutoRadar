@@ -23,6 +23,9 @@ export function createSampleBackend(): Backend {
     async googleReady() {
       return true;
     },
+    async googleFailed() {
+      return false;
+    },
     async signInWithGoogle() {
       tell(true);
     },

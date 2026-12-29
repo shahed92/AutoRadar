@@ -2,13 +2,14 @@
 // reach the login screen, signed-in people can only reach the rest. Anyone can search, and the
 // home page shows either the welcome page or the person's vehicles.
 // This gate is for convenience. The real protection is the database rules in supabase/migrations.
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View } from 'react-native';
 
-import { ThemeButton } from '../components/ui';
+import { HomeLink, ThemeButton } from '../components/ui';
 import { AppStateProvider, useAppState } from '../state/app-state';
-import { ThemeProvider, useTheme } from '../theme';
+import { fontFor, fonts, ThemeProvider, useTheme } from '../theme';
 
 function Screens() {
   const { signedIn } = useAppState();
@@ -20,6 +21,7 @@ function Screens() {
       <Stack
         screenOptions={{
           headerShadowVisible: false,
+          headerTitleStyle: fontFor('700'),
           headerTintColor: colors.ink,
           headerStyle: { backgroundColor: colors.surface },
           headerRight: () => (
@@ -40,19 +42,31 @@ function Screens() {
           }
         />
         <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="login" options={{ title: 'Sign in' }} />
+          <Stack.Screen
+            name="login"
+            options={{
+              title: 'Sign in',
+              headerTitle: () => <HomeLink />,
+              headerStyle: { backgroundColor: colors.backdrop },
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="add-vehicle" options={{ title: 'Add a vehicle' }} />
           <Stack.Screen name="vehicle/[id]" options={{ title: 'Violations' }} />
         </Stack.Protected>
-        <Stack.Screen name="search" options={{ title: 'Check tickets' }} />
+        <Stack.Screen
+          name="search"
+          options={{ title: 'Check tickets', headerTitle: () => <HomeLink /> }}
+        />
       </Stack>
     </>
   );
 }
 
 export default function RootLayout() {
+  const [ready, problem] = useFonts(fonts);
+  if (!ready && !problem) return null; // If the lettering cannot load, the device's own is used.
   return (
     <ThemeProvider>
       <AppStateProvider>

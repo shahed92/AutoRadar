@@ -1,9 +1,9 @@
 // In a browser, the choice is kept in this browser only.
 export type ThemeName = 'light' | 'dark';
 
-const KEY = 'autoradar.theme';
+const KEY = 'autoradar.look';
 
-/** null means they never chose, so follow the device. */
+/** null means they never chose, so show light. */
 export function readTheme(): ThemeName | null {
   try {
     const saved = window.localStorage.getItem(KEY);

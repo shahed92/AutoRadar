@@ -31,23 +31,64 @@ export function Logo({ size = 40 }: { size?: number }) {
 }
 
 const paths = {
-  ticket: 'M3 7h18v3.2a1.9 1.9 0 0 0 0 3.6V17H3v-3.2a1.9 1.9 0 0 0 0-3.6ZM15 7v10',
-  mail: 'M3 5.5h18v13H3ZM3.5 6.5l8.5 6.5 8.5-6.5',
-  car: 'M4.5 11 6.3 6.2A1.8 1.8 0 0 1 8 5h8a1.8 1.8 0 0 1 1.7 1.2L19.5 11M3 12.5A1.5 1.5 0 0 1 4.5 11h15a1.5 1.5 0 0 1 1.5 1.5V17H3ZM5 17v2h2.5v-2M16.5 17v2H19v-2M6.5 14h1.5M16 14h1.5',
+  ticket:
+    'M3.5 6.500h17a1 1 0 0 1 1 1v2.300a2.3 2.3 0 0 0 0 4.400v2.300a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-2.300a2.3 2.3 0 0 0 0-4.400V7.500a1 1 0 0 1 1-1Z',
+  mail: 'M4 5h16a1.8 1.8 0 0 1 1.8 1.800v10.400A1.8 1.8 0 0 1 20 19H4a1.8 1.8 0 0 1-1.8-1.800V6.800A1.8 1.8 0 0 1 4 5ZM2.8 6.5 12 13l9.2-6.5',
+  car: 'M3 11 5.3 5.800A2 2 0 0 1 7.1 4.600h9.800a2 2 0 0 1 1.8 1.200L21 11M1.8 13A2 2 0 0 1 3.8 11h16.400a2 2 0 0 1 2 2v4.500H1.800ZM3.6 17.500v2.200h2.600v-2.200M17.8 17.500v2.200h2.600v-2.200M5.5 14.200h1.200M17.3 14.200h1.2',
 };
 
-/** Yellow icons with an outline, as in the design. */
-export function FeatureIcon({ name, size = 40 }: { name: keyof typeof paths; size?: number }) {
+/** Yellow icons with a thick outline, as in the design. */
+export function FeatureIcon({ name, size }: { name: keyof typeof paths; size: number }) {
   const { colors } = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
       <Path
         d={paths[name]}
+        transform={name === 'ticket' ? 'rotate(-12 12 12)' : undefined}
         fill={brand.yellow}
         stroke={colors.ink}
-        strokeWidth={1.6}
+        strokeWidth={2}
         strokeLinejoin="round"
         strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+/** Google's own logo, which their rules ask sign-in buttons to show. */
+export function GoogleLogo({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
+      <Path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <Path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <Path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <Path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </Svg>
+  );
+}
+
+export function Arrow({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <Path
+        d="M2.5 12h18.500M13.5 4.5 21 12l-7.5 7.5"
+        fill="none"
+        stroke={dark}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </Svg>
   );
@@ -79,12 +120,14 @@ const place = (x: number, y: number, width: number, height: number) =>
     height: `${(height / HEIGHT) * 100}%`,
   }) as const;
 
-export function CarScene() {
+/** On a phone the reminder card is a little larger compared with the car. */
+export function CarScene({ width, phone }: { width: number; phone: boolean }) {
+  const u = (width / WIDTH) * (phone ? 1.15 : 1);
   const { name, colors } = useTheme();
   const styles = useStyles();
   return (
     <View
-      style={styles.scene}
+      style={{ width, height: (width / WIDTH) * HEIGHT }}
       accessible
       accessibilityRole="image"
       accessibilityLabel="A car in front of the New York skyline, with a reminder: payment due in 7 days"
@@ -92,7 +135,7 @@ export function CarScene() {
       <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0" stopColor={brand.yellow} stopOpacity={name === 'dark' ? 0.2 : 0.26} />
+            <Stop offset="0" stopColor={brand.yellow} stopOpacity={name === 'dark' ? 0.18 : 0.17} />
             <Stop offset="1" stopColor={brand.yellow} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="shadow" cx="50%" cy="50%" rx="50%" ry="50%">
@@ -102,7 +145,7 @@ export function CarScene() {
         </Defs>
         <Rect x={40} y={0} width={620} height={360} fill="url(#glow)" />
       </Svg>
-      <Image source={require('../../assets/skyline.webp')} style={place(0, 0, 680, 295)} />
+      <Image source={require('../../assets/skyline.webp')} style={place(0, 0, 694, 295)} />
       <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <G fill="none" stroke={brand.yellow} strokeWidth={2.5}>
           <Ellipse cx={339} cy={403} rx={336} ry={76} />
@@ -127,15 +170,22 @@ export function CarScene() {
         ))}
       </Svg>
       <Image source={require('../../assets/car.webp')} style={place(70, 175, 560, 270)} />
-      <View style={styles.noticeRow}>
-        <View style={styles.notice}>
-          <Svg width={22} height={22} viewBox="0 0 24 24">
+      <View style={[styles.noticeRow, { top: (width / WIDTH) * (phone ? 32 : 61) }]}>
+        <View
+          style={[
+            styles.notice,
+            { gap: 16 * u, borderRadius: 12 * u, paddingHorizontal: 17 * u, height: 61 * u },
+          ]}
+        >
+          <Svg width={42 * u} height={42 * u} viewBox="0 0 24 24">
             <Path
-              d="M12 2a1.8 1.8 0 0 0-1.8 1.8v.5A6.5 6.5 0 0 0 5.5 10.500v4L3.500 17.500h17L18.500 14.500v-4a6.500 6.500 0 0 0-4.700-6.200v-.5A1.800 1.800 0 0 0 12 2ZM9.500 19.500a2.500 2.500 0 0 0 5 0Z"
+              d="M12 2a1.8 1.8 0 0 0-1.8 1.8v.5A6.5 6.5 0 0 0 5.5 10.500v4L3.5 17.500h17L18.5 14.500v-4a6.5 6.5 0 0 0-4.7-6.200v-.5A1.8 1.8 0 0 0 12 2ZM9.5 19.500a2.5 2.5 0 0 0 5 0Z"
               fill={brand.yellow}
             />
           </Svg>
-          <Text style={styles.noticeText}>Payment due in 7 days</Text>
+          <Text numberOfLines={1} style={[styles.noticeText, { fontSize: 23.5 * u }]}>
+            Payment due in 7 days
+          </Text>
         </View>
       </View>
     </View>
@@ -143,17 +193,12 @@ export function CarScene() {
 }
 
 const useStyles = themed((colors) => ({
-  scene: { width: '100%', aspectRatio: WIDTH / HEIGHT },
-  noticeRow: { position: 'absolute', top: '11%', left: '16%', right: '6%', alignItems: 'center' },
+  noticeRow: { position: 'absolute', left: '20%', right: '8.5%', alignItems: 'center' },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
     backgroundColor: colors.raised,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
     boxShadow: '0 4px 18px rgba(0, 0, 0, 0.14)',
   },
-  noticeText: { fontSize: 15, fontWeight: '700', color: colors.ink },
+  noticeText: { fontWeight: '700', color: colors.ink },
 }));

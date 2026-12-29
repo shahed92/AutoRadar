@@ -11,6 +11,8 @@ export type Backend = {
   checkCode: (method: LoginMethod, contact: string, code: string) => Promise<void>;
   /** Whether Google sign-in has been set up in Supabase yet. */
   googleReady: () => Promise<boolean>;
+  /** True once, if they just came back from Google without being signed in. */
+  googleFailed: () => Promise<boolean>;
   signInWithGoogle: () => Promise<void>;
   /** Looks in NYC's public records. Works without signing in. */
   search: (search: Search) => Promise<Found[]>;

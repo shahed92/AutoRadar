@@ -3,9 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 
 export type ThemeName = 'light' | 'dark';
 
-const KEY = 'autoradar.theme';
+const KEY = 'autoradar.look';
 
-/** null means they never chose, so follow the device. */
+/** null means they never chose, so show light. */
 export function readTheme(): ThemeName | null {
   try {
     const saved = SecureStore.getItem(KEY);

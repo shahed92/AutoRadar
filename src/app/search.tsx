@@ -50,6 +50,9 @@ export default function SearchTickets() {
 
   return (
     <Screen>
+      <Text accessibilityRole="header" style={styles.title}>
+        Check tickets
+      </Text>
       <Field
         label="Plate or ticket number"
         value={query}
@@ -96,7 +99,10 @@ export default function SearchTickets() {
       <Button
         kind="quiet"
         label={signedIn ? 'Back to my vehicles' : 'Sign in to get reminders for your car'}
-        onPress={() => router.replace(signedIn ? '/' : '/login')}
+        onPress={() => {
+          router.dismissTo('/');
+          if (!signedIn) router.push('/login');
+        }}
       />
       <SampleNote>Preview: these violations are made up.</SampleNote>
     </Screen>
@@ -104,6 +110,7 @@ export default function SearchTickets() {
 }
 
 const useStyles = themed((colors) => ({
+  title: { fontSize: 34, lineHeight: 38, fontWeight: '900', letterSpacing: -1, color: colors.ink },
   vehicle: { gap: 20 },
   detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
 }));
