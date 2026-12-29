@@ -1,15 +1,17 @@
 // The daily check. The database calls this every morning, even when nobody has the app open.
-// It compares every vehicle with NYC's records, then emails people about new tickets and
-// tickets that are due soon.
+// It compares every vehicle with NYC's records, then sends notifications and emails
+// about new tickets and tickets that are due soon.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@11';
 
 import { CHECK_AGAIN_AFTER, checkAll, type Vehicle } from '../_shared/check.ts';
-import { byPerson, writeEmail, type Ticket } from './email.ts';
+import { sendToDevices, type Device } from '../_shared/push.ts';
+import { byPerson, writeEmail, writePush, type Ticket } from './email.ts';
 
 // Supabase's free plan stops a run after 150 seconds. The schedule runs this several times
 // each morning, so anything unfinished is picked up a few minutes later.
 const STOP_LOOKUPS_AFTER = 70_000;
+const STOP_PUSHES_AFTER = 85_000;
 const STOP_EMAILS_AFTER = 110_000;
 const MOST_VEHICLES = 500;
 
@@ -45,7 +47,9 @@ async function sendReminders(stopAt: number) {
   if (!gmail) {
     const missing = ['GMAIL_ADDRESS', 'GMAIL_APP_PASSWORD'].filter((n) => !Deno.env.get(n)?.trim());
     // Helps to spot a misspelled name. Only names are listed, never what is saved in them.
-    const similar = Object.keys(Deno.env.toObject()).filter((n) => /^[\w -]*gmail[\w -]*$/i.test(n));
+    const similar = Object.keys(Deno.env.toObject()).filter((n) =>
+      /^[\w -]*gmail[\w -]*$/i.test(n),
+    );
     return { sent: 0, notSent: people.length, emailReady: false, missing, similar };
   }
 
@@ -70,6 +74,29 @@ async function sendReminders(stopAt: number) {
   return { sent, notSent: people.length - sent, emailReady: true };
 }
 
+/** Notifications are extra. The email is the reminder we make sure of, so these are not retried. */
+async function sendPushes(stopAt: number) {
+  const { data, error } = await admin.rpc('tickets_to_push');
+  if (error) throw error;
+  let pushed = 0;
+  for (const tickets of byPerson(data as Ticket[])) {
+    if (Date.now() > stopAt) break;
+    const { data: devices, error: deviceError } = await admin
+      .from('push_devices')
+      .select('endpoint, p256dh, auth')
+      .eq('user_id', tickets[0].user_id);
+    if (deviceError) throw deviceError;
+    // Marked first, so a problem can never repeat the same notification.
+    const { error: markError } = await admin.rpc('mark_tickets_pushed', {
+      new_ids: tickets.filter((t) => t.is_new).map((t) => t.violation_id),
+      due_ids: tickets.filter((t) => t.is_due_soon).map((t) => t.violation_id),
+    });
+    if (markError) throw markError;
+    pushed += await sendToDevices(admin, devices as Device[], writePush(tickets));
+  }
+  return pushed;
+}
+
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return Response.json({ error: 'Use POST' }, { status: 405 });
 
@@ -90,8 +117,13 @@ Deno.serve(async (request) => {
       .limit(MOST_VEHICLES);
     if (error) throw error;
     const checks = await checkAll(admin, data as Vehicle[], started + STOP_LOOKUPS_AFTER);
+    const pushed = await sendPushes(started + STOP_PUSHES_AFTER).catch((problem) => {
+      // A problem here must not hold up the emails.
+      console.error('Notifications failed', (problem as Error).message);
+      return 0;
+    });
     const emails = await sendReminders(started + STOP_EMAILS_AFTER);
-    const result = { ...checks, ...emails };
+    const result = { ...checks, pushed, ...emails };
     console.log('Daily check', JSON.stringify(result));
     return Response.json(result, { status: checks.failed || emails.notSent ? 207 : 200 });
   } catch (problem) {

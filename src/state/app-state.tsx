@@ -11,6 +11,7 @@ import {
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
+import { onNotificationOpened } from '../notifications';
 import type { NewVehicle, Vehicle, Violation } from '../types';
 
 type AppState = {
@@ -84,6 +85,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setCheckFailed(false);
     }
   }, [signedIn, reload, checkViolations]);
+
+  // Show the new ticket when someone taps its notification while the app is open.
+  useEffect(() => (signedIn ? onNotificationOpened(reload) : undefined), [signedIn, reload]);
 
   const value = useMemo<AppState>(
     () => ({

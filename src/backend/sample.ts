@@ -68,6 +68,15 @@ export function createSampleBackend(): Backend {
       vehicles = vehicles.filter((v) => v.id !== id);
       violations = violations.filter((t) => t.vehicleId !== id);
     },
+    // The preview never offers notifications.
+    async pushKey() {
+      return '';
+    },
+    async saveDevice() {},
+    async removeDevice() {},
+    async testDevice() {
+      return false;
+    },
     async markSeen(vehicleId) {
       violations = violations.map((t) => (t.vehicleId === vehicleId ? { ...t, isNew: false } : t));
     },

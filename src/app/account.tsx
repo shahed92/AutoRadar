@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
+import { Notifications } from '../components/notifications';
 import { Button, ErrorText, SampleNote, Screen } from '../components/ui';
 import { useAppState } from '../state/app-state';
 import { themed } from '../theme';
@@ -18,6 +19,7 @@ export default function Account() {
   return (
     <Screen>
       {me?.email ? <Text style={styles.text}>Signed in as {me.email}</Text> : null}
+      <Notifications always />
       <Button
         kind="outline"
         label="What we store and why"

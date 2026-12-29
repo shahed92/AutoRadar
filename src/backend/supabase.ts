@@ -4,6 +4,7 @@
 import { createClient, type AuthError } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { currentDevice, turnOffDevice } from '../notifications';
 import { searchNyc } from '../search';
 import { finishGoogleSignIn, signInWithGoogle } from './google';
 import { sessionStorage } from './session-storage';
@@ -70,6 +71,25 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     });
   }
 
+  async function removeDevice(endpoint: string) {
+    const { error } = await client.rpc('remove_push_device', { endpoint });
+    if (error) throw error;
+  }
+
+  // The next person to use this device must not get this person's reminders. Signing out should
+  // still work without a connection, so this gives up after a few seconds.
+  async function forgetThisDevice() {
+    const work = async () => {
+      const device = await currentDevice();
+      if (!device) return;
+      await Promise.allSettled([removeDevice(device.endpoint), turnOffDevice()]);
+    };
+    await Promise.race([
+      work().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
+  }
+
   // The database hands over at most 1,000 rows at a time, so keep asking until there are no more.
   async function loadViolations() {
     const pageSize = 1000;
@@ -134,6 +154,7 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     signInWithGoogle: () => signInWithGoogle(client),
     search: searchNyc,
     async signOut() {
+      await forgetThisDevice();
       // "local" signs out this device only, and works without a connection.
       const { error } = await client.auth.signOut({ scope: 'local' });
       checkLogin(error);
@@ -142,6 +163,7 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       // The database works out who is asking from their login, so this can only erase their own.
       const { error } = await client.rpc('delete_my_account');
       if (error) throw error;
+      await turnOffDevice().catch(() => {});
       await client.auth.signOut({ scope: 'local' });
     },
     async load() {
@@ -186,6 +208,25 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     async removeVehicle(id) {
       const { error } = await client.from('vehicles').delete().eq('id', id);
       if (error) throw error;
+    },
+    async pushKey() {
+      const { data, error } = await client.functions.invoke('notifications', {
+        body: { action: 'key' },
+      });
+      if (error) throw error;
+      return data.publicKey;
+    },
+    async saveDevice(device) {
+      const { error } = await client.rpc('save_push_device', device);
+      if (error) throw error;
+    },
+    removeDevice,
+    async testDevice(endpoint) {
+      const { data, error } = await client.functions.invoke('notifications', {
+        body: { action: 'test', endpoint },
+      });
+      if (error) throw error;
+      return data.sent > 0;
     },
     async markSeen(vehicleId) {
       const { error } = await client

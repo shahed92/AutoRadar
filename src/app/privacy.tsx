@@ -12,7 +12,8 @@ const sections: { title: string; points: string[] }[] = [
       'Your email address, so you can sign in and get reminders.',
       'If you sign in with Google, the name and picture address Google sends with your email. We use the name only to show your initials, and we do not use the picture.',
       'The plate, state and optional nickname of each vehicle you add, so we know what to check.',
-      'The tickets New York City lists for those plates, when you saw them and when we emailed you, so you get each reminder once.',
+      'The tickets New York City lists for those plates, when you saw them and when we emailed or notified you, so you get each reminder once.',
+      'If you turn on notifications, the address your browser gives us to reach that device. We delete it when you turn them off or sign out.',
       'On your device: your login, and whether you chose light or dark.',
     ],
   },
@@ -29,6 +30,7 @@ const sections: { title: string; points: string[] }[] = [
       'New York City receives the plate and state, never your name or email. When you use Check tickets, your browser asks the city directly, so the city also sees your internet address, as any website does.',
       'Supabase stores the data and runs our server, in the United States.',
       'Google delivers our emails through Gmail, and handles Google sign-in.',
+      'If you turn on notifications, the company behind your browser, such as Apple, Google, Mozilla or Microsoft, delivers them. The text is encrypted, so that company cannot read it.',
       'GitHub hosts this website.',
       ...(robotKey
         ? ['Cloudflare checks that a person, not a program, is asking for a login code.']

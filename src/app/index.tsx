@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { CarIcon, Icon } from '../components/icons';
+import { Notifications } from '../components/notifications';
 import { Blank, Button, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
 import { Welcome } from '../components/welcome';
 import { formatMoney } from '../format';
@@ -115,6 +116,8 @@ function MyVehicles() {
           an unpaid ticket is due within 7 days.
         </Text>
       ) : null}
+
+      {vehicles.length > 0 ? <Notifications /> : null}
 
       <SampleNote>Preview: these vehicles and violations are made up.</SampleNote>
     </Screen>

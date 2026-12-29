@@ -3,6 +3,9 @@
 import type { Found, Search } from '../search';
 import type { LoginMethod, NewVehicle, Vehicle, Violation } from '../types';
 
+/** What a browser hands out so that notifications can reach it. */
+export type PushDevice = { endpoint: string; p256dh: string; auth: string };
+
 export type Backend = {
   isSample: boolean;
   /** Calls back with the current answer, then again whenever it changes. Returns a stop function. */
@@ -28,6 +31,12 @@ export type Backend = {
   checkViolations: () => Promise<{ failed: number }>;
   removeVehicle: (id: string) => Promise<void>;
   markSeen: (vehicleId: string) => Promise<void>;
+  /** The public key a browser needs before it accepts notifications from us. */
+  pushKey: () => Promise<string>;
+  saveDevice: (device: PushDevice) => Promise<void>;
+  removeDevice: (endpoint: string) => Promise<void>;
+  /** Sends a test notification. Says whether it was accepted. */
+  testDevice: (endpoint: string) => Promise<boolean>;
 };
 
 /** An error whose message is written for the person using the app. */

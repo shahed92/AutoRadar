@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { byPerson, writeEmail } from './email.ts';
+import { byPerson, writeEmail, writePush } from './email.ts';
 
 const ticket = (changes = {}) => ({
   violation_id: 'v1', user_id: 'ana', email: 'ana@example.com', plate: 'ANA1', state: 'NY',
@@ -25,6 +25,17 @@ test('a ticket due soon', () => {
   const { subject, text } = writeEmail([ticket({ is_new: false, is_due_soon: true, amount_due: 57.5 })]);
   assert.equal(subject, 'Ticket on ANA1 is due by Jan 15, 3000');
   assert.match(text, /DUE SOON\n\nANA1 \(NY\): Red light camera, \$57\.50/);
+});
+test('notifications are short', () => {
+  assert.deepEqual(writePush([ticket()]), {
+    title: 'New ticket on ANA1: $50', body: 'Red light camera. Due by Jan 15, 3000.',
+  });
+  assert.deepEqual(writePush([ticket({ is_new: false, is_due_soon: true })]), {
+    title: 'Ticket on ANA1 is due by Jan 15, 3000', body: 'Red light camera, $50.',
+  });
+  assert.deepEqual(writePush([ticket(), ticket({ is_new: false })]), {
+    title: 'New ticket on ANA1: $50', body: 'Open AutoRadar to see them.',
+  });
 });
 test('new and due soon is listed once', () => {
   const { text } = writeEmail([ticket({ is_due_soon: true })]);

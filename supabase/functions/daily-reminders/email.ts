@@ -113,6 +113,20 @@ export function writeEmail(tickets: Ticket[]) {
   return { subject: subjectFor(fresh, dueSoon), text, html };
 }
 
+/** The short version, for a notification on a phone. */
+export function writePush(tickets: Ticket[]) {
+  const fresh = tickets.filter((t) => t.is_new);
+  const dueSoon = tickets.filter((t) => !t.is_new);
+  const [only] = tickets;
+  const body =
+    tickets.length > 1
+      ? 'Open AutoRadar to see them.'
+      : only.is_new
+        ? `${only.description}. ${only.due_on >= today() ? 'Due by' : 'Was due'} ${day(only.due_on)}.`
+        : `${only.description}, ${money(only.amount_due)}.`;
+  return { title: subjectFor(fresh, dueSoon), body };
+}
+
 /** Today's date in New York, as year-month-day. */
 function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
