@@ -1,40 +1,41 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
-import { Button, colors, Field, SampleNote, Screen } from '../components/ui';
-import type { LoginMethod } from '../types';
+import { Button, colors, ErrorText, Field, SampleNote, Screen } from '../components/ui';
+import { readSearch } from '../search';
 
 export default function Login() {
-  const [method, setMethod] = useState<LoginMethod>('email');
-  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [queryError, setQueryError] = useState('');
+  const [googleReady, setGoogleReady] = useState(false);
+  const [googleError, setGoogleError] = useState('');
 
-  function chooseMethod(next: LoginMethod) {
-    setMethod(next);
-    setContact('');
-    setError('');
+  useEffect(() => {
+    // The button only appears once Google sign-in is set up, so it can never be a dead end.
+    backend.googleReady().then(setGoogleReady, () => {});
+  }, []);
+
+  function search() {
+    const wanted = readSearch(query);
+    setQueryError(wanted ? '' : 'Enter a plate, or a 10-digit ticket number.');
+    if (wanted) router.push({ pathname: '/search', params: { q: wanted.value } });
   }
 
   async function sendCode() {
-    const valid =
-      method === 'email'
-        ? /^\S+@\S+\.\S+$/.test(contact.trim())
-        : contact.replace(/\D/g, '').length >= 10;
-    if (!valid) {
-      setError(
-        method === 'email'
-          ? 'Enter an email address, like name@example.com.'
-          : 'Enter a phone number with its area code.',
-      );
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError('Enter an email address, like name@example.com.');
       return;
     }
     setError('');
     try {
-      await backend.sendCode(method, contact);
+      await backend.sendCode('email', email);
       setCode('');
       setCodeSent(true);
     } catch (problem) {
@@ -49,7 +50,7 @@ export default function Login() {
     }
     setError('');
     try {
-      await backend.checkCode(method, contact, code);
+      await backend.checkCode('email', email, code);
     } catch (problem) {
       setError(messageFor(problem));
     }
@@ -62,7 +63,7 @@ export default function Login() {
           Enter your code
         </Text>
         {backend.isSample ? null : (
-          <Text style={styles.intro}>We sent a 6-digit code to {contact.trim()}.</Text>
+          <Text style={styles.intro}>We sent a 6-digit code to {email.trim()}.</Text>
         )}
         <SampleNote>
           This is a preview, so no code was sent. Type any 6 digits to continue.
@@ -84,7 +85,7 @@ export default function Login() {
         <Button kind="quiet" label="Send a new code" onPress={sendCode} />
         <Button
           kind="quiet"
-          label={method === 'email' ? 'Use a different email' : 'Use a different number'}
+          label="Use a different email"
           onPress={() => {
             setCodeSent(false);
             setCode('');
@@ -101,39 +102,64 @@ export default function Login() {
         Know about a ticket before it grows
       </Text>
       <Text style={styles.intro}>
-        Add your plate and get a reminder when a New York City violation appears on it.
+        Look up New York City parking and camera tickets. No account needed.
       </Text>
-      <View style={styles.tabs}>
-        {(['email', 'phone'] as const).map((option) => (
-          <Pressable
-            key={option}
-            accessibilityRole="button"
-            aria-pressed={method === option}
-            onPress={() => chooseMethod(option)}
-            style={[styles.tab, method === option && styles.tabActive]}
-          >
-            <Text style={[styles.tabText, method === option && { color: colors.ink }]}>
-              {option === 'email' ? 'Email' : 'Phone'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
       <Field
-        key={method}
-        label={method === 'email' ? 'Email address' : 'Phone number'}
-        value={contact}
-        onChangeText={setContact}
+        label="Plate or ticket number"
+        value={query}
+        onChangeText={setQuery}
+        onSubmitEditing={search}
+        error={queryError}
+        placeholder="ABC1234 or 1234567890"
+        returnKeyType="search"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={14}
+      />
+      <Button label="Search tickets" onPress={search} />
+
+      <View style={styles.signIn}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          Get reminders
+        </Text>
+        <Text style={styles.intro}>
+          Sign in and add your plate. We email you when a new ticket appears and before one is due.
+        </Text>
+      </View>
+      {googleReady ? (
+        <View style={styles.google}>
+          <Button
+            kind="outline"
+            label="Continue with Google"
+            onPress={async () => {
+              setGoogleError('');
+              try {
+                await backend.signInWithGoogle();
+              } catch (problem) {
+                setGoogleError(messageFor(problem));
+              }
+            }}
+          />
+          <ErrorText>{googleError}</ErrorText>
+          <Text style={styles.or}>or get a code by email</Text>
+        </View>
+      ) : null}
+      <Field
+        key="email"
+        label="Email address"
+        value={email}
+        onChangeText={setEmail}
         onSubmitEditing={sendCode}
         error={error}
-        placeholder={method === 'email' ? 'name@example.com' : '212 555 0100'}
-        keyboardType={method === 'email' ? 'email-address' : 'phone-pad'}
-        autoComplete={method === 'email' ? 'email' : 'tel'}
+        placeholder="name@example.com"
+        keyboardType="email-address"
+        autoComplete="email"
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <Button label="Send me a code" onPress={sendCode} />
+      <Button kind="outline" label="Send me a code" onPress={sendCode} />
       <SampleNote>
-        Preview: use a made-up address or number. Nothing you type is sent or saved.
+        Preview: use a made-up address. Nothing you type is sent or saved.
       </SampleNote>
     </Screen>
   );
@@ -142,8 +168,8 @@ export default function Login() {
 const styles = StyleSheet.create({
   title: { fontSize: 34, lineHeight: 38, fontWeight: '800', color: colors.ink },
   intro: { fontSize: 17, lineHeight: 25, color: colors.muted },
-  tabs: { flexDirection: 'row', backgroundColor: colors.field, borderRadius: 12, padding: 4 },
-  tab: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  tabActive: { backgroundColor: colors.surface },
-  tabText: { fontSize: 16, fontWeight: '600', color: colors.muted },
+  signIn: { gap: 6, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 24, marginTop: 4 },
+  heading: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.ink },
+  google: { gap: 12 },
+  or: { fontSize: 15, color: colors.muted, textAlign: 'center' },
 });

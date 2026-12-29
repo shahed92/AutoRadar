@@ -52,7 +52,7 @@ export function Button({
 }: {
   label: string;
   onPress: () => void | Promise<void>;
-  kind?: 'primary' | 'quiet' | 'danger';
+  kind?: 'primary' | 'outline' | 'quiet' | 'danger';
 }) {
   // Ignore extra taps while the first one is still being handled.
   const [busy, setBusy] = useState(false);
@@ -73,6 +73,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         kind === 'primary' && styles.buttonPrimary,
+        kind === 'outline' && styles.buttonOutline,
         (pressed || busy) && { opacity: 0.6 },
       ]}
     >
@@ -138,6 +139,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   buttonPrimary: { backgroundColor: colors.ink },
+  buttonOutline: { borderWidth: 1, borderColor: '#8a8b94' },
   buttonText: { fontSize: 17, fontWeight: '600', color: colors.ink },
   label: { fontSize: 15, fontWeight: '600', color: colors.ink },
   input: {

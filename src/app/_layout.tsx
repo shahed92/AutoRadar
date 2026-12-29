@@ -1,5 +1,5 @@
 // Wraps every screen. Stack.Protected is the gate: signed-out people can only
-// reach the login screen, signed-in people can only reach the rest.
+// reach the welcome screen, signed-in people can only reach the rest. Anyone can search.
 // This gate is for convenience. The real protection is the database rules in supabase/migrations.
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -27,6 +27,7 @@ function Screens() {
         <Stack.Screen name="add-vehicle" options={{ title: 'Add a vehicle' }} />
         <Stack.Screen name="vehicle/[id]" options={{ title: 'Violations' }} />
       </Stack.Protected>
+      <Stack.Screen name="search" options={{ title: 'NYC tickets' }} />
     </Stack>
   );
 }

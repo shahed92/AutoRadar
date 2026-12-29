@@ -1,5 +1,6 @@
 // What the screens need from "behind the scenes". Two versions exist:
 // sample.ts pretends, and supabase.ts is the real one.
+import type { Found, Search } from '../search';
 import type { LoginMethod, NewVehicle, Vehicle, Violation } from '../types';
 
 export type Backend = {
@@ -8,6 +9,11 @@ export type Backend = {
   watchSignedIn: (onChange: (signedIn: boolean) => void) => () => void;
   sendCode: (method: LoginMethod, contact: string) => Promise<void>;
   checkCode: (method: LoginMethod, contact: string, code: string) => Promise<void>;
+  /** Whether Google sign-in has been set up in Supabase yet. */
+  googleReady: () => Promise<boolean>;
+  signInWithGoogle: () => Promise<void>;
+  /** Looks in NYC's public records. Works without signing in. */
+  search: (search: Search) => Promise<Found[]>;
   signOut: () => Promise<void>;
   load: () => Promise<{ vehicles: Vehicle[]; violations: Violation[] }>;
   addVehicle: (vehicle: NewVehicle) => Promise<void>;

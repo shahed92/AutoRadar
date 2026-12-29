@@ -20,6 +20,23 @@ export function createSampleBackend(): Backend {
     async checkCode() {
       tell(true);
     },
+    async googleReady() {
+      return true;
+    },
+    async signInWithGoogle() {
+      tell(true);
+    },
+    async search({ kind, value }) {
+      return sampleVehicles
+        .map(({ id, plate, state }) => ({
+          plate,
+          state,
+          tickets: sampleViolations.filter(
+            (t) => t.vehicleId === id && (kind === 'plate' ? plate === value : t.ticketNumber === value),
+          ),
+        }))
+        .filter((vehicle) => vehicle.tickets.length > 0);
+    },
     async signOut() {
       vehicles = sampleVehicles;
       violations = sampleViolations;

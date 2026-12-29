@@ -2,7 +2,7 @@
 // turns each record into the shape our violations table uses.
 // Source: https://data.cityofnewyork.us/d/nc67-uf89
 
-const ADDRESS = 'https://data.cityofnewyork.us/resource/nc67-uf89.json';
+export const ADDRESS = 'https://data.cityofnewyork.us/resource/nc67-uf89.json';
 const MOST_RECORDS = 5000;
 export const SOURCE = 'nyc-open-data';
 

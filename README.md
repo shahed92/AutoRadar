@@ -4,8 +4,9 @@ AutoRadar helps drivers keep track of their vehicles in one place, starting with
 reminders when a New York City traffic violation appears on a plate.
 One app for iPhone, Android and the browser.
 
-**Status: step 4 done.** People can sign in with an emailed code, save vehicles, see their
-real New York City parking tickets and camera violations, and get reminders by email.
+**Status: step 4 done.** Anyone can look up a plate or ticket number. People can also sign in
+with Google or an emailed code, save vehicles, see their real New York City parking tickets
+and camera violations, and get reminders by email.
 Try it at https://shahed92.github.io/AutoRadar/.
 
 | Step | What it added |
@@ -14,6 +15,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | 2 | Real login and private, saved vehicles |
 | 3 | Real NYC violations for each vehicle, with due dates, totals due and paid, by year or by dates |
 | 4 | A check every morning, with emails about new tickets and tickets due soon |
+| 4+ | A welcome page with a public ticket search, and Google sign-in |
 
 ## Features
 
@@ -60,6 +62,7 @@ Expo Go is a free app that opens AutoRadar on a phone while we are building it.
 
 - `src/app/` holds the screens. Each file is one screen.
 - `src/components/ui.tsx` holds shared pieces such as buttons and plates.
+- `src/search.ts` finds tickets without signing in, straight from NYC's public records.
 - `src/state/app-state.tsx` shares the signed-in state and vehicles with every screen.
 - `src/backend/` talks to Supabase, or pretends to when no project is connected.
 - `src/data/sample.ts` holds the made-up data.
@@ -102,4 +105,4 @@ It needs Postgres installed.
 
 ## Check how records, dates and emails are written
 
-    node --test supabase/functions/_shared/nyc.test.mjs supabase/functions/daily-reminders/email.test.mjs src/period.test.mjs
+    npm test

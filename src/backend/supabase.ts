@@ -4,6 +4,8 @@
 import { createClient, type AuthError } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { searchNyc } from '../search';
+import { finishGoogleSignIn, signInWithGoogle } from './google';
 import { sessionStorage } from './session-storage';
 import { FriendlyError, type Backend } from './types';
 
@@ -49,9 +51,14 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       storage: sessionStorage,
       persistSession: true,
       autoRefreshToken: true,
+      // Google sign-in ends with a one-time code. It is useless without a matching secret that
+      // never left this device (called PKCE).
+      flowType: 'pkce',
       detectSessionInUrl: false,
     },
   });
+
+  const backFromGoogle = finishGoogleSignIn(client);
 
   // Phones pause apps in the background, so renew the login only while the app is open.
   if (Platform.OS !== 'web') {
@@ -82,7 +89,12 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
   return {
     isSample: false,
     watchSignedIn(onChange) {
-      const { data } = client.auth.onAuthStateChange((_event, session) => onChange(!!session));
+      let signedIn = false;
+      const { data } = client.auth.onAuthStateChange((_event, session) => {
+        signedIn = !!session;
+        // Wait for Google's answer first, so the welcome screen does not flash by.
+        backFromGoogle.then(() => onChange(signedIn));
+      });
       return () => data.subscription.unsubscribe();
     },
     async sendCode(method, contact) {
@@ -98,6 +110,13 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       );
       checkLogin(error);
     },
+    async googleReady() {
+      const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: publishableKey } });
+      if (!response.ok) return false;
+      return (await response.json()).external?.google === true;
+    },
+    signInWithGoogle: () => signInWithGoogle(client),
+    search: searchNyc,
     async signOut() {
       // "local" signs out this device only, and works without a connection.
       const { error } = await client.auth.signOut({ scope: 'local' });
