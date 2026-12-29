@@ -99,6 +99,12 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       });
       return () => data.subscription.unsubscribe();
     },
+    async me() {
+      const { data } = await client.auth.getSession();
+      const user = data.session?.user;
+      const name = user?.user_metadata.full_name;
+      return { name: typeof name === 'string' ? name : '', email: user?.email ?? '' };
+    },
     async sendCode(method, contact, robotAnswer) {
       const { error } = await client.auth.signInWithOtp({
         ...identify(method, contact),

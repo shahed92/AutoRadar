@@ -16,6 +16,7 @@ import type { NewVehicle, Vehicle, Violation } from '../types';
 type AppState = {
   /** null while we are still finding out. */
   signedIn: boolean | null;
+  me: { name: string; email: string } | null;
   vehicles: Vehicle[];
   violations: Violation[];
   loading: boolean;
@@ -36,6 +37,7 @@ const nothing = { vehicles: [] as Vehicle[], violations: [] as Violation[] };
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [me, setMe] = useState<AppState['me']>(null);
   const [data, setData] = useState(nothing);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -73,9 +75,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (signedIn) {
       // Show what we saved last time first, then look for anything newer.
       reload().then(checkViolations);
+      backend.me().then(setMe, () => {});
     } else {
       // Forget the last person's vehicles as soon as they sign out.
       setData(nothing);
+      setMe(null);
       setLoading(true);
       setCheckFailed(false);
     }
@@ -84,6 +88,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppState>(
     () => ({
       signedIn,
+      me,
       ...data,
       loading,
       loadError,
@@ -105,7 +110,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         await reload();
       },
     }),
-    [signedIn, data, loading, loadError, reload, checking, checkFailed, checkViolations],
+    [signedIn, me, data, loading, loadError, reload, checking, checkFailed, checkViolations],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

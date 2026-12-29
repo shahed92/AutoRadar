@@ -1,34 +1,10 @@
 // The drawings: logo, small icons, and the car scene on the welcome page.
 import { Image, StyleSheet, Text, View } from 'react-native';
-import Svg, {
-  Circle,
-  Defs,
-  Ellipse,
-  G,
-  Line,
-  Path,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { brand, themed, useTheme } from '../theme';
 
 const dark = brand.onYellow;
-
-export function Logo({ size = 40 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
-      <Circle cx={20} cy={20} r={20} fill={brand.yellow} />
-      <G fill="none" stroke={dark} strokeWidth={2.6} strokeLinecap="round">
-        <Path d="M29.2 10.8A13 13 0 1 0 32.6 16.8" />
-        <Path d="M25.3 14.7A7.5 7.5 0 1 0 27.3 18.2" />
-        <Line x1={20} y1={20} x2={30.5} y2={9.5} stroke="#ffffff" />
-      </G>
-      <Circle cx={20} cy={20} r={2.6} fill={dark} />
-    </Svg>
-  );
-}
 
 const paths = {
   ticket:
@@ -45,7 +21,7 @@ export function FeatureIcon({ name, size }: { name: keyof typeof paths; size: nu
       <Path
         d={paths[name]}
         transform={name === 'ticket' ? 'rotate(-12 12 12)' : undefined}
-        fill={brand.yellow}
+        fill={colors.yellow}
         stroke={colors.ink}
         strokeWidth={2}
         strokeLinejoin="round"
@@ -135,8 +111,12 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
       <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0" stopColor={brand.yellow} stopOpacity={name === 'dark' ? 0.18 : 0.17} />
-            <Stop offset="1" stopColor={brand.yellow} stopOpacity={0} />
+            <Stop
+              offset="0"
+              stopColor={colors.yellow}
+              stopOpacity={name === 'dark' ? 0.18 : 0.17}
+            />
+            <Stop offset="1" stopColor={colors.yellow} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="shadow" cx="50%" cy="50%" rx="50%" ry="50%">
             <Stop offset="0" stopColor="#000000" stopOpacity={0.55} />
@@ -147,7 +127,7 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
       </Svg>
       <Image source={require('../../assets/skyline.webp')} style={place(0, 0, 694, 295)} />
       <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-        <G fill="none" stroke={brand.yellow} strokeWidth={2.5}>
+        <G fill="none" stroke={colors.yellow} strokeWidth={2.5}>
           <Ellipse cx={339} cy={403} rx={336} ry={76} />
           <Ellipse cx={338} cy={396} rx={294} ry={57} />
         </G>
@@ -157,15 +137,8 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
           [526, 466],
         ].map(([x, y]) => (
           <G key={x}>
-            <Circle cx={x} cy={y} r={20} fill={brand.yellow} opacity={0.25} />
-            <Circle
-              cx={x}
-              cy={y}
-              r={8}
-              fill={colors.surface}
-              stroke={brand.yellow}
-              strokeWidth={6}
-            />
+            <Circle cx={x} cy={y} r={20} fill={colors.yellow} opacity={0.25} />
+            <Circle cx={x} cy={y} r={8} fill={colors.card} stroke={colors.yellow} strokeWidth={6} />
           </G>
         ))}
       </Svg>
@@ -180,7 +153,7 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
           <Svg width={42 * u} height={42 * u} viewBox="0 0 24 24">
             <Path
               d="M12 2a1.8 1.8 0 0 0-1.8 1.8v.5A6.5 6.5 0 0 0 5.5 10.500v4L3.5 17.500h17L18.5 14.500v-4a6.5 6.5 0 0 0-4.7-6.200v-.5A1.8 1.8 0 0 0 12 2ZM9.5 19.500a2.5 2.5 0 0 0 5 0Z"
-              fill={brand.yellow}
+              fill={colors.yellow}
             />
           </Svg>
           <Text numberOfLines={1} style={[styles.noticeText, { fontSize: 23.5 * u }]}>

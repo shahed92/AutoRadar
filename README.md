@@ -17,6 +17,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | 4 | A check every morning, with emails about new tickets and tickets due soon |
 | 4+ | A welcome page, a public ticket search, Google sign-in, with light and dark colors |
 | 5 | Security review: a 20 vehicle limit, account deletion, a privacy page and a robot check |
+| 5+ | New signed-in pages with a menu, a new logo, and "Coming soon" pages for planned reminders |
 
 ## Features
 

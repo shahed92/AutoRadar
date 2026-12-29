@@ -16,6 +16,9 @@ export function createSampleBackend(): Backend {
         tell = () => {};
       };
     },
+    async me() {
+      return { name: 'Sample Customer', email: 'sample@example.com' };
+    },
     async sendCode() {},
     async checkCode() {
       tell(true);

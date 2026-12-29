@@ -4,9 +4,10 @@ import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Arrow, CarScene, FeatureIcon, Logo } from './art';
+import { Arrow, CarScene, FeatureIcon } from './art';
+import { Logo } from './icons';
 import { ThemeButton } from './ui';
-import { brand, themed } from '../theme';
+import { brand, themed, useTheme } from '../theme';
 
 const features = [
   { icon: 'ticket', label: 'Ticket lookup' },
@@ -96,6 +97,7 @@ const CARD = { width: 1215, height: 802 };
 const PHONE = 376;
 
 export function Welcome() {
+  const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -121,7 +123,7 @@ export function Welcome() {
       ]}
     >
       Drive more.{'\n'}
-      <Text style={{ color: brand.yellow }}>Worry less.</Text>
+      <Text style={{ color: colors.yellow }}>Worry less.</Text>
     </Text>
   );
   const intro = 'Check NYC parking and camera tickets. Get reminders before payments are due.';
@@ -278,7 +280,7 @@ export function Welcome() {
 const useStyles = themed((colors) => ({
   page: { flex: 1, backgroundColor: colors.backdrop },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderRadius: 20,
     boxShadow: '0 4px 20px rgba(120, 85, 0, 0.12)',
   },
@@ -302,8 +304,8 @@ const useStyles = themed((colors) => ({
   title: { fontWeight: '900', color: colors.ink },
   intro: { fontWeight: '400', color: colors.ink },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  buttonMain: { backgroundColor: brand.yellow },
-  buttonOutline: { borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
+  buttonMain: { backgroundColor: colors.yellow },
+  buttonOutline: { borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
   buttonText: { fontWeight: '800', letterSpacing: -0.4, color: colors.ink },
   note: { fontWeight: '400', color: colors.ink },
   features: {
@@ -337,7 +339,7 @@ const useStyles = themed((colors) => ({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: brand.yellow,
+    backgroundColor: colors.yellow,
     alignItems: 'center',
     justifyContent: 'center',
   },

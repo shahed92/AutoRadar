@@ -164,7 +164,15 @@ const useStyles = themed((colors) => ({
   copied: { fontSize: 16, fontWeight: '600', color: colors.paid },
   copy: { fontWeight: '600', color: colors.plate },
   totals: { flexDirection: 'row', gap: 16 },
-  totalBox: { flex: 1, gap: 2 },
+  totalBox: {
+    flex: 1,
+    gap: 2,
+    padding: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
   total: { fontSize: 28, lineHeight: 33, fontWeight: '800', color: colors.ink },
   row: {
     flexDirection: 'row',

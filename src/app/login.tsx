@@ -200,7 +200,7 @@ const useStyles = themed((colors) => ({
     gap: 20,
     padding: 28,
     borderRadius: 20,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     boxShadow: '0 4px 20px rgba(120, 85, 0, 0.12)',
   },
   title: {

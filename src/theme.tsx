@@ -1,6 +1,7 @@
 // Light and dark colors, and which one is showing. Everyone starts with light. After someone
 // presses the sun or moon button, it remembers their choice on this device.
 import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { Figtree_800ExtraBold } from '@expo-google-fonts/figtree/800ExtraBold';
@@ -23,6 +24,7 @@ const light = {
   line: '#cfd0d6',
   border: '#8a8b94',
   surface: '#ffffff',
+  card: '#ffffff',
   backdrop: '#fff3d4',
   raised: '#ffffff',
   field: '#f3f3f5',
@@ -31,6 +33,12 @@ const light = {
   alert: '#c4122f',
   alertSoft: '#fdecef',
   paid: '#1d6b45',
+  // Yellow from each design, and a version of it that is readable as text.
+  yellow: '#ffbf00',
+  accent: '#6b4b00',
+  active: '#ffe9a3',
+  side: '#fffaf0',
+  sideLine: '#eadfc4',
 };
 
 export type Colors = typeof light;
@@ -40,7 +48,8 @@ const dark: Colors = {
   muted: '#b4b5bd',
   line: '#34353b',
   border: '#8a8b94',
-  surface: '#17171b',
+  surface: '#0f1012',
+  card: '#1c1d1e',
   backdrop: '#0b0b0d',
   raised: '#26262b',
   field: '#26262b',
@@ -49,10 +58,15 @@ const dark: Colors = {
   alert: '#ff8493',
   alertSoft: '#4a1822',
   paid: '#74d6a4',
+  yellow: '#fdd203',
+  accent: '#fdd203',
+  active: '#483f1a',
+  side: '#1c1d1e',
+  sideLine: '#48494c',
 };
 
 /** These look the same in both. Text on yellow is always dark, and text on red always white. */
-export const brand = { yellow: '#ffbf00', onYellow: '#17171a', red: '#c4122f', onRed: '#ffffff' };
+export const brand = { onYellow: '#17171a', red: '#c4122f', onRed: '#ffffff' };
 
 type Theme = { name: ThemeName; colors: Colors; toggle: () => void };
 
@@ -93,6 +107,7 @@ export const useTheme = () => useContext(ThemeContext);
 // The app's lettering. Each thickness is its own font file, so a style's fontWeight picks the file.
 export const fonts = {
   Figtree_400Regular,
+  Figtree_500Medium,
   Figtree_600SemiBold,
   Figtree_700Bold,
   Figtree_800ExtraBold,
@@ -101,6 +116,7 @@ export const fonts = {
 
 export function fontFor(weight: TextStyle['fontWeight'] = '400'): TextStyle {
   const files: Record<string, keyof typeof fonts> = {
+    '500': 'Figtree_500Medium',
     '600': 'Figtree_600SemiBold',
     '700': 'Figtree_700Bold',
     '800': 'Figtree_800ExtraBold',

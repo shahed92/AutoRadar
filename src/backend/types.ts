@@ -7,6 +7,8 @@ export type Backend = {
   isSample: boolean;
   /** Calls back with the current answer, then again whenever it changes. Returns a stop function. */
   watchSignedIn: (onChange: (signedIn: boolean) => void) => () => void;
+  /** Who is signed in, for their initials and the account page. */
+  me: () => Promise<{ name: string; email: string }>;
   /** robotAnswer comes from the robot check, once that is set up. */
   sendCode: (method: LoginMethod, contact: string, robotAnswer?: string) => Promise<void>;
   checkCode: (method: LoginMethod, contact: string, code: string) => Promise<void>;

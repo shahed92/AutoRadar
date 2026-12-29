@@ -6,15 +6,18 @@ import { Text, View } from 'react-native';
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
 import { Button, ErrorText, SampleNote, Screen } from '../components/ui';
+import { useAppState } from '../state/app-state';
 import { themed } from '../theme';
 
 export default function Account() {
   const styles = useStyles();
+  const { me } = useAppState();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
 
   return (
     <Screen>
+      {me?.email ? <Text style={styles.text}>Signed in as {me.email}</Text> : null}
       <Button
         kind="outline"
         label="What we store and why"

@@ -1,24 +1,70 @@
 // The small building blocks every screen shares, so the app looks the same throughout.
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type TextInputProps,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { backend } from '../backend';
-import { Logo, SunMoon } from './art';
+import { SunMoon } from './art';
+import { Logo } from './icons';
+import { useAppState } from '../state/app-state';
 import { brand, themed, useTheme } from '../theme';
 
 export function Screen({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { signedIn } = useAppState();
+  // Beside the menu, pages line up with their title instead of sitting in the middle.
+  const beside = useWindowDimensions().width >= 900 && signedIn;
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+      contentContainerStyle={[
+        styles.content,
+        beside && styles.beside,
+        { paddingBottom: insets.bottom + 32 },
+      ]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
       {children}
+    </ScrollView>
+  );
+}
+
+/** A page with nothing on it yet: a large icon, a few words and what to do next. */
+export function Blank({
+  icon,
+  title,
+  text,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  const wide = useWindowDimensions().width >= 900;
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.blank}>
+      {icon}
+      <Text
+        accessibilityRole="header"
+        style={[styles.blankTitle, { fontSize: wide ? 44 : 32, marginTop: wide ? 32 : 24 }]}
+      >
+        {title}
+      </Text>
+      <Text style={[styles.blankText, { fontSize: wide ? 27 : 20 }]}>{text}</Text>
+      <View style={styles.blankAction}>{children}</View>
     </ScrollView>
   );
 }
@@ -69,12 +115,15 @@ export function Button({
   onPress,
   kind = 'primary',
   icon,
+  big,
 }: {
   label: string;
   accessibilityLabel?: string;
   onPress: () => void | Promise<void>;
   kind?: 'primary' | 'outline' | 'quiet' | 'danger';
   icon?: ReactNode;
+  /** For the one main action on an otherwise empty page. */
+  big?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -99,6 +148,7 @@ export function Button({
         styles.button,
         kind === 'primary' && styles.buttonPrimary,
         kind === 'outline' && styles.buttonOutline,
+        big && styles.buttonBig,
         (pressed || busy) && { opacity: 0.6 },
       ]}
     >
@@ -108,6 +158,7 @@ export function Button({
           styles.buttonText,
           kind === 'primary' && { color: brand.onYellow },
           kind === 'danger' && { color: colors.alert },
+          big && { fontSize: 27 },
         ]}
       >
         {label}
@@ -160,6 +211,17 @@ export function Plate({ plate, state }: { plate: string; state: string }) {
 const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: 20, gap: 20 },
+  beside: { alignSelf: 'flex-start', maxWidth: 836, paddingHorizontal: 38, paddingTop: 4 },
+  blank: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    paddingBottom: 110,
+  },
+  blankTitle: { fontWeight: '700', textAlign: 'center', color: colors.ink },
+  blankText: { fontWeight: '400', marginTop: 8, textAlign: 'center', color: colors.muted },
+  blankAction: { marginTop: 32, minWidth: 253, gap: 16 },
   sampleNote: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   themeButton: {
     width: 44,
@@ -180,7 +242,8 @@ const useStyles = themed((colors) => ({
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
-  buttonPrimary: { backgroundColor: brand.yellow },
+  buttonPrimary: { backgroundColor: colors.yellow },
+  buttonBig: { minHeight: 60, borderRadius: 12 },
   buttonOutline: { borderWidth: 1, borderColor: colors.border },
   buttonText: { fontSize: 18, fontWeight: '700', color: colors.ink },
   label: { fontSize: 15, fontWeight: '600', color: colors.ink },

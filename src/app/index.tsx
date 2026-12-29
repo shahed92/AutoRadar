@@ -1,10 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { backend } from '../backend';
-import { messageFor } from '../backend/types';
-import { Button, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
+import { CarIcon, Icon } from '../components/icons';
+import { Blank, Button, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
 import { Welcome } from '../components/welcome';
 import { formatMoney } from '../format';
 import { useAppState } from '../state/app-state';
@@ -23,9 +21,30 @@ function MyVehicles() {
     checkFailed,
     checkViolations,
   } = useAppState();
-  const [signOutError, setSignOutError] = useState('');
   const newest = violations.find((t) => t.isNew);
   const newestVehicle = vehicles.find((v) => v.id === newest?.vehicleId);
+
+  const none = !loading && !loadError && vehicles.length === 0;
+  const addButton = (
+    <Button
+      label="Add a vehicle"
+      big={none}
+      icon={<Icon name="plus" size={19} color={brand.onYellow} thick={3} />}
+      onPress={() => router.push('/add-vehicle')}
+    />
+  );
+
+  if (none) {
+    return (
+      <Blank
+        icon={<CarIcon width={110} color={colors.yellow} />}
+        title="No vehicles yet"
+        text="Add a vehicle to set up reminders."
+      >
+        {addButton}
+      </Blank>
+    );
+  }
 
   return (
     <Screen>
@@ -49,11 +68,9 @@ function MyVehicles() {
           <Button kind="quiet" label="Try again" onPress={reload} />
         </View>
       ) : null}
-      {!loading && !loadError && vehicles.length === 0 ? (
-        <Text style={styles.empty}>No vehicles yet. Add one to start watching its plate.</Text>
-      ) : null}
+      {vehicles.length > 0 ? <View style={styles.add}>{addButton}</View> : null}
 
-      <View>
+      <View style={styles.list}>
         {vehicles.map((vehicle) => {
           const due = violations
             .filter((t) => t.vehicleId === vehicle.id)
@@ -99,20 +116,6 @@ function MyVehicles() {
         </Text>
       ) : null}
 
-      <Button label="Add a vehicle" onPress={() => router.push('/add-vehicle')} />
-      <Button kind="quiet" label="Account and privacy" onPress={() => router.push('/account')} />
-      <Button
-        kind="quiet"
-        label="Sign out"
-        onPress={async () => {
-          try {
-            await backend.signOut();
-          } catch (problem) {
-            setSignOutError(messageFor(problem));
-          }
-        }}
-      />
-      <ErrorText>{signOutError}</ErrorText>
       <SampleNote>Preview: these vehicles and violations are made up.</SampleNote>
     </Screen>
   );
@@ -129,14 +132,18 @@ const useStyles = themed((colors) => ({
   reminderText: { color: brand.onRed, fontSize: 16, lineHeight: 23 },
   reminderNote: { fontSize: 15, lineHeight: 21, color: colors.muted },
   empty: { fontSize: 17, lineHeight: 25, color: colors.muted },
+  add: { alignSelf: 'flex-start', minWidth: 220 },
+  list: { gap: 14 },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    padding: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
   },
   rowText: { flexGrow: 1, gap: 2 },
   name: { fontSize: 17, fontWeight: '600', color: colors.ink },
