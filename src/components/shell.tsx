@@ -184,7 +184,7 @@ export function TopBar({ title, back }: { title: string; back: boolean }) {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
-  const drawer = Math.min(360, window.width * 0.88);
+  const drawer = Math.min(280, window.width * 0.78);
   return (
     <View
       style={[
@@ -240,7 +240,7 @@ export function TopBar({ title, back }: { title: string; back: boolean }) {
       >
         <View style={styles.over}>
           <View style={[styles.side, { width: drawer }]}>
-            <Menu u={(drawer / 323) * 0.9} phone onDone={() => setOpen(false)} />
+            <Menu u={0.72} phone onDone={() => setOpen(false)} />
           </View>
           <Pressable
             accessibilityLabel="Close menu"
