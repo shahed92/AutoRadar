@@ -63,8 +63,9 @@ Expo Go is a free app that opens AutoRadar on a phone while we are building it.
 - `src/backend/` talks to Supabase, or pretends to when no project is connected.
 - `src/data/sample.ts` holds the made-up data.
 - `supabase/migrations/` holds the database tables and the rules for who sees what.
-- `supabase/functions/check-violations/` looks plates up in
-  [NYC's public records](https://data.cityofnewyork.us/d/nc67-uf89) and saves the results.
+- `supabase/functions/check-violations/` looks up a person's plates in
+  [NYC's public records](https://data.cityofnewyork.us/d/nc67-uf89) when they open the app.
+- `supabase/functions/daily-reminders/` does it for everyone each morning, then sends the emails.
 
 ## How due dates work
 
@@ -72,6 +73,18 @@ NYC's records have no due date, so the app shows 30 days after the issue date. T
 [how long NYC gives](https://www.nyc.gov/main/services/parking-and-camera-tickets) before
 late fees start. For camera tickets NYC counts from the notice it mails, so the real
 date can be later.
+
+## How reminders work
+
+Every morning, Supabase's scheduler starts `daily-reminders`. It checks every vehicle, then
+sends each person at most one email per run, listing:
+
+- unpaid tickets that appeared since the vehicle was added and have not been opened in the app
+- unpaid tickets whose due date is within the next 7 days
+
+Each ticket is emailed once for each reason. The emails are sent through a Gmail account. Its
+address and app password are saved in Supabase as `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD`,
+never in this code.
 
 ## Connect it to Supabase
 
@@ -83,8 +96,9 @@ a key that starts with `sb_secret_` in this project: the code is public.
     ./scripts/test-access-rules.sh
 
 This starts a throwaway database and checks that one person cannot see or change
-another person's vehicles. It needs Postgres installed.
+another person's vehicles, and that each reminder goes to the right person only once.
+It needs Postgres installed.
 
-## Check how NYC's records and dates are read
+## Check how records, dates and emails are written
 
-    node --test supabase/functions/check-violations/nyc.test.mjs src/period.test.mjs
+    node --test supabase/functions/_shared/nyc.test.mjs supabase/functions/daily-reminders/email.test.mjs src/period.test.mjs

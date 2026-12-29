@@ -2,13 +2,9 @@
 // The app asks for this after sign-in and after a vehicle is added.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { lookUp } from './nyc.ts';
+import { checkAll, needsCheck, type Vehicle } from '../_shared/check.ts';
 
-const HOUR = 60 * 60 * 1000;
-// NYC changes its records at most once a day, so asking more often finds nothing new.
-const CHECK_AGAIN_AFTER = 6 * HOUR;
 const MOST_VEHICLES = 25;
-const SAVE_AT_ONCE = 1000;
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const publishableKey = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
@@ -21,47 +17,6 @@ const headers = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-
-type Vehicle = {
-  id: string;
-  plate: string;
-  state: string;
-  last_checked_at: string | null;
-};
-
-async function check(vehicle: Vehicle) {
-  const found = await lookUp(vehicle.plate, vehicle.state);
-
-  const rows = found.map((v) => ({
-    ...v,
-    vehicle_id: vehicle.id,
-    // Tickets that existed before the vehicle was added are not news.
-    ...(vehicle.last_checked_at ? {} : { seen_at: new Date().toISOString() }),
-  }));
-
-  for (let i = 0; i < rows.length; i += SAVE_AT_ONCE) {
-    const { error } = await admin
-      .from('violations')
-      .upsert(rows.slice(i, i + SAVE_AT_ONCE), { onConflict: 'vehicle_id,source,source_id' });
-    if (error) throw error;
-  }
-  if (rows.length > 0) {
-    // A ticket that is already settled needs no reminder.
-    const { error: seenError } = await admin
-      .from('violations')
-      .update({ seen_at: new Date().toISOString() })
-      .eq('vehicle_id', vehicle.id)
-      .eq('amount_due', 0)
-      .is('seen_at', null);
-    if (seenError) throw seenError;
-  }
-
-  const { error } = await admin
-    .from('vehicles')
-    .update({ last_checked_at: new Date().toISOString() })
-    .eq('id', vehicle.id);
-  if (error) throw error;
-}
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers });
@@ -89,21 +44,6 @@ Deno.serve(async (request) => {
     return Response.json({ error: 'Try again later' }, { status: 500, headers });
   }
 
-  const due = (data as Vehicle[]).filter(
-    (v) =>
-      !v.last_checked_at ||
-      Date.now() - Date.parse(v.last_checked_at) > CHECK_AGAIN_AFTER,
-  );
-  let failed = 0;
-  for (let i = 0; i < due.length; i += 5) {
-    const results = await Promise.allSettled(due.slice(i, i + 5).map(check));
-    for (const result of results) {
-      if (result.status === 'rejected') {
-        failed++;
-        // The plate is left out of the log on purpose.
-        console.error('Check failed', result.reason?.message ?? result.reason);
-      }
-    }
-  }
-  return Response.json({ checked: due.length - failed, failed }, { headers });
+  const { checked, failed } = await checkAll(admin, (data as Vehicle[]).filter(needsCheck));
+  return Response.json({ checked, failed }, { headers });
 });
