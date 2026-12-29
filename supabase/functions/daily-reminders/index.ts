@@ -42,7 +42,12 @@ async function sendReminders(stopAt: number) {
   const people = byPerson(data as Ticket[]);
   const gmail = connectToGmail();
   // Nothing is marked as sent, so these go out once email is set up.
-  if (!gmail) return { sent: 0, notSent: people.length, emailReady: false };
+  if (!gmail) {
+    const missing = ['GMAIL_ADDRESS', 'GMAIL_APP_PASSWORD'].filter((n) => !Deno.env.get(n)?.trim());
+    // Helps to spot a misspelled name. Only names are listed, never what is saved in them.
+    const similar = Object.keys(Deno.env.toObject()).filter((n) => /^[\w -]*gmail[\w -]*$/i.test(n));
+    return { sent: 0, notSent: people.length, emailReady: false, missing, similar };
+  }
 
   let sent = 0;
   for (const tickets of people) {
