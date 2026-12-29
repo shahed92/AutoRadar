@@ -4,8 +4,8 @@ AutoRadar helps drivers keep track of their vehicles in one place, starting with
 reminders when a New York City traffic violation appears on a plate.
 One app for iPhone, Android and the browser.
 
-**Status: step 3 done.** People can sign in with an emailed code, save vehicles, and see
-their real New York City parking tickets and camera violations. Reminders come next.
+**Status: step 4 done.** People can sign in with an emailed code, save vehicles, see their
+real New York City parking tickets and camera violations, and get reminders by email.
 Try it at https://shahed92.github.io/AutoRadar/.
 
 | Step | What it added |
@@ -13,6 +13,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | 1 | The screens, with made-up data |
 | 2 | Real login and private, saved vehicles |
 | 3 | Real NYC violations for each vehicle, with due dates, totals due and paid, by year or by dates |
+| 4 | A check every morning, with emails about new tickets and tickets due soon |
 
 ## Features
 

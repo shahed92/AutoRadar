@@ -78,6 +78,13 @@ export default function Vehicles() {
         </View>
       ) : null}
 
+      {vehicles.length > 0 ? (
+        <Text style={styles.reminderNote}>
+          We check NYC records every morning. We email you when a new ticket appears, and again
+          when an unpaid ticket is due within 7 days.
+        </Text>
+      ) : null}
+
       <Button label="Add a vehicle" onPress={() => router.push('/add-vehicle')} />
       <Button
         kind="quiet"
@@ -100,6 +107,7 @@ const styles = StyleSheet.create({
   reminder: { backgroundColor: colors.alert, borderRadius: 14, padding: 18, gap: 4 },
   reminderTitle: { color: '#ffffff', fontSize: 20, fontWeight: '700' },
   reminderText: { color: '#ffffff', fontSize: 16, lineHeight: 23 },
+  reminderNote: { fontSize: 15, lineHeight: 21, color: colors.muted },
   empty: { fontSize: 17, lineHeight: 25, color: colors.muted },
   row: {
     flexDirection: 'row',
