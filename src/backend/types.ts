@@ -7,7 +7,8 @@ export type Backend = {
   isSample: boolean;
   /** Calls back with the current answer, then again whenever it changes. Returns a stop function. */
   watchSignedIn: (onChange: (signedIn: boolean) => void) => () => void;
-  sendCode: (method: LoginMethod, contact: string) => Promise<void>;
+  /** robotAnswer comes from the robot check, once that is set up. */
+  sendCode: (method: LoginMethod, contact: string, robotAnswer?: string) => Promise<void>;
   checkCode: (method: LoginMethod, contact: string, code: string) => Promise<void>;
   /** Whether Google sign-in has been set up in Supabase yet. */
   googleReady: () => Promise<boolean>;
@@ -17,6 +18,8 @@ export type Backend = {
   /** Looks in NYC's public records. Works without signing in. */
   search: (search: Search) => Promise<Found[]>;
   signOut: () => Promise<void>;
+  /** Erases the account and everything saved with it, for good. */
+  deleteAccount: () => Promise<void>;
   load: () => Promise<{ vehicles: Vehicle[]; violations: Violation[] }>;
   addVehicle: (vehicle: NewVehicle) => Promise<void>;
   /** Compares vehicles with NYC's records. Says how many could not be checked. */

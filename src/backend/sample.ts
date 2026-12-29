@@ -45,6 +45,11 @@ export function createSampleBackend(): Backend {
       violations = sampleViolations;
       tell(false);
     },
+    async deleteAccount() {
+      vehicles = sampleVehicles;
+      violations = sampleViolations;
+      tell(false);
+    },
     async load() {
       return { vehicles, violations };
     },

@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
 import { GoogleLogo } from '../components/art';
+import { RobotCheck, robotKey } from '../components/robot-check';
 import { Button, ErrorText, Field, SampleNote } from '../components/ui';
 import { themed } from '../theme';
 
@@ -37,6 +38,8 @@ export default function Login() {
     backend.googleReady().then(setGoogleReady, () => {});
   }, []);
 
+  const [robotAnswer, setRobotAnswer] = useState('');
+  const [round, setRound] = useState(0);
   const [checked, setChecked] = useState(false);
   useEffect(() => {
     backend.googleFailed().then((failed) => {
@@ -57,13 +60,21 @@ export default function Login() {
       setError('Enter an email address, like name@example.com.');
       return;
     }
+    if (robotKey && !backend.isSample && !robotAnswer) {
+      setError('Finish the robot check first, then press the button again.');
+      return;
+    }
     setError('');
     try {
-      await backend.sendCode('email', email);
+      await backend.sendCode('email', email, robotAnswer || undefined);
       setCode('');
       setCodeSent(true);
     } catch (problem) {
       setError(messageFor(problem));
+    } finally {
+      // Each answer works once, so get a fresh one ready.
+      setRobotAnswer('');
+      setRound((n) => n + 1);
     }
   }
 
@@ -81,6 +92,9 @@ export default function Login() {
   }
 
   if (!checked) return null;
+
+  const robotCheck =
+    robotKey && !backend.isSample ? <RobotCheck key={round} onAnswer={setRobotAnswer} /> : null;
 
   if (codeSent) {
     return (
@@ -108,6 +122,7 @@ export default function Login() {
           autoFocus
         />
         <Button label="Sign in" onPress={checkCode} />
+        {robotCheck}
         <Button kind="quiet" label="Send a new code" onPress={sendCode} />
         <Button
           kind="quiet"
@@ -167,7 +182,9 @@ export default function Login() {
         autoCapitalize="none"
         autoCorrect={false}
       />
+      {robotCheck}
       <Button label="Send me a code" onPress={sendCode} />
+      <Button kind="quiet" label="Privacy" onPress={() => router.push('/privacy')} />
       <Button kind="quiet" label="Back to the welcome page" onPress={() => router.dismissTo('/')} />
       <SampleNote>Preview: use a made-up address. Nothing you type is sent or saved.</SampleNote>
     </Card>

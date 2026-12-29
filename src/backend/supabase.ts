@@ -27,6 +27,7 @@ const loginMessages: Record<string, string> = {
   over_email_send_rate_limit: 'Please wait a minute before asking for another code.',
   over_sms_send_rate_limit: 'Please wait a minute before asking for another code.',
   over_request_rate_limit: 'Too many tries. Please wait a few minutes.',
+  captcha_failed: 'The robot check did not pass. Refresh the page and try again.',
   email_address_invalid: 'That email address does not look right.',
   email_address_not_authorized: 'We cannot send email to that address yet.',
   phone_provider_disabled: 'Phone login is not ready yet. Please use your email.',
@@ -98,8 +99,11 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       });
       return () => data.subscription.unsubscribe();
     },
-    async sendCode(method, contact) {
-      const { error } = await client.auth.signInWithOtp(identify(method, contact));
+    async sendCode(method, contact, robotAnswer) {
+      const { error } = await client.auth.signInWithOtp({
+        ...identify(method, contact),
+        options: { captchaToken: robotAnswer },
+      } as Parameters<typeof client.auth.signInWithOtp>[0]);
       checkLogin(error);
     },
     async checkCode(method, contact, code) {
@@ -127,6 +131,12 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       // "local" signs out this device only, and works without a connection.
       const { error } = await client.auth.signOut({ scope: 'local' });
       checkLogin(error);
+    },
+    async deleteAccount() {
+      // The database works out who is asking from their login, so this can only erase their own.
+      const { error } = await client.rpc('delete_my_account');
+      if (error) throw error;
+      await client.auth.signOut({ scope: 'local' });
     },
     async load() {
       const [vehicles, violations] = await Promise.all([
@@ -156,6 +166,9 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
     async addVehicle(vehicle) {
       const { error } = await client.from('vehicles').insert(vehicle);
       if (error?.code === '23505') throw new FriendlyError('You already added this plate.');
+      if (error?.message === 'vehicle_limit') {
+        throw new FriendlyError('You can add up to 20 vehicles. Remove one to add another.');
+      }
       if (error) throw error;
     },
     async checkViolations() {

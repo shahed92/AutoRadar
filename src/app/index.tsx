@@ -100,6 +100,7 @@ function MyVehicles() {
       ) : null}
 
       <Button label="Add a vehicle" onPress={() => router.push('/add-vehicle')} />
+      <Button kind="quiet" label="Account and privacy" onPress={() => router.push('/account')} />
       <Button
         kind="quiet"
         label="Sign out"

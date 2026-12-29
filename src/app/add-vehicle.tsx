@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Text } from 'react-native';
 
 import { messageFor } from '../backend/types';
 import { Button, ErrorText, Field, SampleNote, Screen } from '../components/ui';
 import { useAppState } from '../state/app-state';
+import { fontFor, useTheme } from '../theme';
 
 export default function AddVehicle() {
   const { vehicles, addVehicle } = useAppState();
+  const { colors } = useTheme();
   const [plate, setPlate] = useState('');
   const [state, setState] = useState('NY');
   const [nickname, setNickname] = useState('');
@@ -64,6 +67,9 @@ export default function AddVehicle() {
         placeholder="My car"
         maxLength={30}
       />
+      <Text style={{ ...fontFor(), fontSize: 15, lineHeight: 21, color: colors.muted }}>
+        Only add vehicles you own or manage. You can add up to 20.
+      </Text>
       <ErrorText>{saveError}</ErrorText>
       <Button label="Save vehicle" onPress={save} />
       <SampleNote>Preview: the plate is not looked up, and it is not saved.</SampleNote>

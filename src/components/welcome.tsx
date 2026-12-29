@@ -147,6 +147,8 @@ export function Welcome() {
     </View>
   );
 
+  const privacy = <TextLink label="Privacy" size={16} onPress={() => router.push('/privacy')} />;
+
   if (!wide) {
     return (
       <ScrollView
@@ -193,6 +195,7 @@ export function Welcome() {
               ))}
             </View>
             {howItWorks}
+            {privacy}
           </View>
         </View>
       </ScrollView>
@@ -267,6 +270,7 @@ export function Welcome() {
       >
         {howItWorks}
       </View>
+      {privacy}
     </ScrollView>
   );
 }

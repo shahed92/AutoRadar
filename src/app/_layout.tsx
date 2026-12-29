@@ -52,9 +52,14 @@ function Screens() {
           />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="account" options={{ title: 'Account and privacy' }} />
           <Stack.Screen name="add-vehicle" options={{ title: 'Add a vehicle' }} />
           <Stack.Screen name="vehicle/[id]" options={{ title: 'Violations' }} />
         </Stack.Protected>
+        <Stack.Screen
+          name="privacy"
+          options={{ title: 'Privacy', headerTitle: () => <HomeLink /> }}
+        />
         <Stack.Screen
           name="search"
           options={{ title: 'Check tickets', headerTitle: () => <HomeLink /> }}
