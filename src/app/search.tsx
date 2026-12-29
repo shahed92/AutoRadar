@@ -1,28 +1,37 @@
-// The public search results: one plate or one ticket number, straight from NYC's records.
+// The public search: one plate or one ticket number, straight from NYC's records.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
 
 import { backend } from '../backend';
 import { PayOnNyc, TicketList, Totals } from '../components/tickets';
-import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
+import { Button, ErrorText, Field, Plate, SampleNote, Screen } from '../components/ui';
 import { readSearch, type Found } from '../search';
 import { useAppState } from '../state/app-state';
+import { themed } from '../theme';
 
-export default function SearchResults() {
+export default function SearchTickets() {
+  const styles = useStyles();
   const { q } = useLocalSearchParams<{ q?: string }>();
   const { signedIn } = useAppState();
+  const [query, setQuery] = useState(q ?? '');
+  const [queryError, setQueryError] = useState('');
   const [found, setFound] = useState<Found[] | null>(null);
   const [failed, setFailed] = useState(false);
+  // Counts searches, so a slow old answer cannot replace a newer one.
+  const latest = useRef(0);
 
   const look = useCallback(async () => {
+    const mine = ++latest.current;
     setFound(null);
     setFailed(false);
-    const search = readSearch(q ?? '');
+    const wanted = readSearch(q ?? '');
+    if (!wanted) return;
     try {
-      setFound(search ? await backend.search(search) : []);
+      const answer = await backend.search(wanted);
+      if (mine === latest.current) setFound(answer);
     } catch {
-      setFailed(true);
+      if (mine === latest.current) setFailed(true);
     }
   }, [q]);
 
@@ -30,11 +39,35 @@ export default function SearchResults() {
     look();
   }, [look]);
 
+  function search() {
+    const wanted = readSearch(query);
+    setQueryError(wanted ? '' : 'Enter a plate, or a 10-digit ticket number.');
+    if (!wanted) return;
+    // The number is kept in the address, so refreshing the page shows the same tickets.
+    if (wanted.value === q) look();
+    else router.setParams({ q: wanted.value });
+  }
+
   return (
     <Screen>
-      {failed ? (
+      <Field
+        label="Plate or ticket number"
+        value={query}
+        onChangeText={setQuery}
+        onSubmitEditing={search}
+        error={queryError}
+        placeholder="ABC1234 or 1234567890"
+        returnKeyType="search"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={14}
+      />
+      <Button label="Search tickets" onPress={search} />
+      {!q ? null : failed ? (
         <View>
-          <ErrorText>We could not reach NYC&apos;s records. Please try again in a minute.</ErrorText>
+          <ErrorText>
+            We could not reach NYC&apos;s records. Please try again in a minute.
+          </ErrorText>
           <Button kind="quiet" label="Try again" onPress={look} />
         </View>
       ) : !found ? (
@@ -63,16 +96,14 @@ export default function SearchResults() {
       <Button
         kind="quiet"
         label={signedIn ? 'Back to my vehicles' : 'Sign in to get reminders for your car'}
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace(signedIn ? '/' : '/login')
-        }
+        onPress={() => router.replace(signedIn ? '/' : '/login')}
       />
       <SampleNote>Preview: these violations are made up.</SampleNote>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   vehicle: { gap: 20 },
   detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
-});
+}));

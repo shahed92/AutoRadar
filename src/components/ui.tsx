@@ -1,31 +1,14 @@
 // The small building blocks every screen shares, so the app looks the same throughout.
 import { useState, type ReactNode } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { backend } from '../backend';
-
-export const colors = {
-  ink: '#17171a',
-  muted: '#5f6068',
-  line: '#dcdde2',
-  surface: '#ffffff',
-  field: '#f3f3f5',
-  plate: '#1c3f94',
-  alert: '#c4122f',
-  alertSoft: '#fdecef',
-  paid: '#1d6b45',
-};
+import { SunMoon } from './art';
+import { brand, themed, useTheme } from '../theme';
 
 export function Screen({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -41,19 +24,41 @@ export function Screen({ children }: { children: ReactNode }) {
 
 /** A note about the preview. Hidden in the real app. */
 export function SampleNote({ children }: { children: string }) {
+  const styles = useStyles();
   if (!backend.isSample) return null;
   return <Text style={styles.sampleNote}>{children}</Text>;
 }
 
+/** Switches between light and dark. Shows what you get when you press it. */
+export function ThemeButton() {
+  const styles = useStyles();
+  const { name, colors, toggle } = useTheme();
+  const next = name === 'dark' ? 'light' : 'dark';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Switch to ${next} mode`}
+      onPress={toggle}
+      style={({ pressed }) => [styles.themeButton, pressed && { opacity: 0.6 }]}
+    >
+      <SunMoon showing={next === 'light' ? 'sun' : 'moon'} color={colors.ink} />
+    </Pressable>
+  );
+}
+
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   kind = 'primary',
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void | Promise<void>;
   kind?: 'primary' | 'outline' | 'quiet' | 'danger';
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   // Ignore extra taps while the first one is still being handled.
   const [busy, setBusy] = useState(false);
   async function press() {
@@ -67,6 +72,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       aria-busy={busy}
       disabled={busy}
       onPress={press}
@@ -80,7 +86,7 @@ export function Button({
       <Text
         style={[
           styles.buttonText,
-          kind === 'primary' && { color: '#ffffff' },
+          kind === 'primary' && { color: brand.onYellow },
           kind === 'danger' && { color: colors.alert },
         ]}
       >
@@ -95,12 +101,14 @@ export function Field({
   error,
   ...input
 }: TextInputProps & { label: string; error?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#74757d"
+        placeholderTextColor={colors.placeholder}
         style={[styles.input, error ? { borderColor: colors.alert } : null]}
         {...input}
       />
@@ -110,6 +118,7 @@ export function Field({
 }
 
 export function ErrorText({ children }: { children?: string }) {
+  const styles = useStyles();
   if (!children) return null;
   return (
     <Text accessibilityRole="alert" style={styles.error}>
@@ -119,6 +128,7 @@ export function ErrorText({ children }: { children?: string }) {
 }
 
 export function Plate({ plate, state }: { plate: string; state: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.plate} accessible accessibilityLabel={`${state} plate ${plate}`}>
       <Text style={styles.plateState}>{state}</Text>
@@ -127,10 +137,18 @@ export function Plate({ plate, state }: { plate: string; state: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.surface },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: 20, gap: 20 },
   sampleNote: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  themeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.field,
+  },
   button: {
     minHeight: 50,
     borderRadius: 12,
@@ -138,15 +156,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
-  buttonPrimary: { backgroundColor: colors.ink },
-  buttonOutline: { borderWidth: 1, borderColor: '#8a8b94' },
+  buttonPrimary: { backgroundColor: brand.yellow },
+  buttonOutline: { borderWidth: 1, borderColor: colors.border },
   buttonText: { fontSize: 17, fontWeight: '600', color: colors.ink },
   label: { fontSize: 15, fontWeight: '600', color: colors.ink },
   input: {
     minHeight: 50,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#8a8b94',
+    borderColor: colors.border,
     paddingHorizontal: 14,
     fontSize: 17,
     color: colors.ink,
@@ -166,4 +184,4 @@ const styles = StyleSheet.create({
   },
   plateState: { color: colors.plate, fontSize: 13, fontWeight: '700' },
   plateNumber: { color: colors.plate, fontSize: 25, fontWeight: '800', letterSpacing: 2 },
-});
+}));

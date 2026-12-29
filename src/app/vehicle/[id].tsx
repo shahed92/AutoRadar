@@ -1,16 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { messageFor } from '../../backend/types';
 import { PeriodPicker } from '../../components/period-picker';
 import { PayOnNyc, TicketList, Totals } from '../../components/tickets';
-import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
+import { Button, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
 import { formatMoney, formatWhen } from '../../format';
 import { addUp, within, yearsOf, type Period } from '../../period';
 import { useAppState } from '../../state/app-state';
+import { themed } from '../../theme';
 
 export default function VehicleDetail() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { vehicles, violations, loading, checking, removeVehicle, markSeen } = useAppState();
   const vehicle = vehicles.find((v) => v.id === id);
@@ -52,9 +54,7 @@ export default function VehicleDetail() {
     <Screen>
       <Plate plate={vehicle.plate} state={vehicle.state} />
 
-      {items.length > 0 ? (
-        <PeriodPicker years={yearsOf(items)} onChange={setPeriod} />
-      ) : null}
+      {items.length > 0 ? <PeriodPicker years={yearsOf(items)} onChange={setPeriod} /> : null}
 
       <Totals tickets={chosen} period={period?.label} />
       {dueElsewhere > 0 ? (
@@ -63,9 +63,7 @@ export default function VehicleDetail() {
         </Text>
       ) : null}
 
-      {due + dueElsewhere > 0 ? (
-        <PayOnNyc plate={vehicle.plate} state={vehicle.state} />
-      ) : null}
+      {due + dueElsewhere > 0 ? <PayOnNyc plate={vehicle.plate} state={vehicle.state} /> : null}
 
       {items.length === 0 ? (
         <Text style={styles.detail}>
@@ -115,8 +113,8 @@ export default function VehicleDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   elsewhere: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: colors.alert },
   name: { fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.ink },
   detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
-});
+}));

@@ -1,16 +1,28 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
-import { Button, colors, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
+import { Button, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
+import { Welcome } from '../components/welcome';
 import { formatMoney } from '../format';
 import { useAppState } from '../state/app-state';
+import { brand, themed, useTheme } from '../theme';
 
-export default function Vehicles() {
-  const { vehicles, violations, loading, loadError, reload, checking, checkFailed, checkViolations } =
-    useAppState();
+function MyVehicles() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const {
+    vehicles,
+    violations,
+    loading,
+    loadError,
+    reload,
+    checking,
+    checkFailed,
+    checkViolations,
+  } = useAppState();
   const [signOutError, setSignOutError] = useState('');
   const newest = violations.find((t) => t.isNew);
   const newestVehicle = vehicles.find((v) => v.id === newest?.vehicleId);
@@ -73,15 +85,17 @@ export default function Vehicles() {
 
       {checkFailed && !checking ? (
         <View>
-          <ErrorText>We could not check NYC records just now. Amounts may be out of date.</ErrorText>
+          <ErrorText>
+            We could not check NYC records just now. Amounts may be out of date.
+          </ErrorText>
           <Button kind="quiet" label="Check again" onPress={checkViolations} />
         </View>
       ) : null}
 
       {vehicles.length > 0 ? (
         <Text style={styles.reminderNote}>
-          We check NYC records every morning. We email you when a new ticket appears, and again
-          when an unpaid ticket is due within 7 days.
+          We check NYC records every morning. We email you when a new ticket appears, and again when
+          an unpaid ticket is due within 7 days.
         </Text>
       ) : null}
 
@@ -103,10 +117,15 @@ export default function Vehicles() {
   );
 }
 
-const styles = StyleSheet.create({
-  reminder: { backgroundColor: colors.alert, borderRadius: 14, padding: 18, gap: 4 },
-  reminderTitle: { color: '#ffffff', fontSize: 20, fontWeight: '700' },
-  reminderText: { color: '#ffffff', fontSize: 16, lineHeight: 23 },
+export default function Home() {
+  const { signedIn } = useAppState();
+  return signedIn ? <MyVehicles /> : <Welcome />;
+}
+
+const useStyles = themed((colors) => ({
+  reminder: { backgroundColor: brand.red, borderRadius: 14, padding: 18, gap: 4 },
+  reminderTitle: { color: brand.onRed, fontSize: 20, fontWeight: '700' },
+  reminderText: { color: brand.onRed, fontSize: 16, lineHeight: 23 },
   reminderNote: { fontSize: 15, lineHeight: 21, color: colors.muted },
   empty: { fontSize: 17, lineHeight: 25, color: colors.muted },
   row: {
@@ -121,4 +140,4 @@ const styles = StyleSheet.create({
   rowText: { flexGrow: 1, gap: 2 },
   name: { fontSize: 17, fontWeight: '600', color: colors.ink },
   due: { fontSize: 16, color: colors.muted },
-});
+}));

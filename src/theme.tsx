@@ -1,0 +1,94 @@
+// Light and dark colors, and which one is showing. It follows the phone or computer until
+// someone presses the sun or moon button. After that it remembers their choice on this device.
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  Appearance,
+  Platform,
+  StyleSheet,
+  useColorScheme,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+
+import { readTheme, saveTheme, type ThemeName } from './theme-storage';
+
+const light = {
+  ink: '#17171a',
+  muted: '#5f6068',
+  line: '#dcdde2',
+  border: '#8a8b94',
+  surface: '#ffffff',
+  raised: '#ffffff',
+  field: '#f3f3f5',
+  placeholder: '#74757d',
+  plate: '#1c3f94',
+  alert: '#c4122f',
+  alertSoft: '#fdecef',
+  paid: '#1d6b45',
+};
+
+export type Colors = typeof light;
+
+const dark: Colors = {
+  ink: '#f5f5f6',
+  muted: '#b4b5bd',
+  line: '#34353b',
+  border: '#8a8b94',
+  surface: '#131316',
+  raised: '#26262b',
+  field: '#26262b',
+  placeholder: '#9a9ba4',
+  plate: '#a9c0ff',
+  alert: '#ff8493',
+  alertSoft: '#4a1822',
+  paid: '#74d6a4',
+};
+
+/** These look the same in both. Text on yellow is always dark, and text on red always white. */
+export const brand = { yellow: '#ffbf00', onYellow: '#17171a', red: '#c4122f', onRed: '#ffffff' };
+
+type Theme = { name: ThemeName; colors: Colors; toggle: () => void };
+
+const ThemeContext = createContext<Theme>({ name: 'light', colors: light, toggle: () => {} });
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const device = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const [chosen, setChosen] = useState(readTheme);
+  const name = chosen ?? device;
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      // Colors the page behind the app, and the browser's own parts such as scroll bars.
+      document.documentElement.style.colorScheme = name;
+      document.body.style.backgroundColor = (name === 'dark' ? dark : light).surface;
+    } else if (chosen) {
+      // Phones color the keyboard and pop-ups to match.
+      Appearance.setColorScheme(chosen);
+    }
+  }, [name, chosen]);
+
+  const theme = useMemo<Theme>(
+    () => ({
+      name,
+      colors: name === 'dark' ? dark : light,
+      toggle: () => {
+        const next = name === 'dark' ? 'light' : 'dark';
+        setChosen(next);
+        saveTheme(next);
+      },
+    }),
+    [name],
+  );
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+}
+
+export const useTheme = () => useContext(ThemeContext);
+
+type NamedStyles<T> = { [Name in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
+/** Makes a light and a dark version of some styles, and a hook that picks the one showing. */
+export function themed<T extends NamedStyles<T>>(make: (colors: Colors) => T & NamedStyles<T>) {
+  const styles = { light: StyleSheet.create(make(light)), dark: StyleSheet.create(make(dark)) };
+  return () => styles[useTheme().name];
+}

@@ -1,12 +1,13 @@
 // Shows tickets, totals and the way to pay. Used for saved vehicles and for the public search.
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { formatDate, formatMoney } from '../format';
 import { addUp, dueDate, readDate, today } from '../period';
 import type { Violation } from '../types';
-import { Button, colors, ErrorText } from './ui';
+import { Button, ErrorText } from './ui';
+import { themed, useTheme } from '../theme';
 
 const PAGE = 50;
 
@@ -30,6 +31,8 @@ function useCopy() {
 }
 
 export function Totals({ tickets, period }: { tickets: Violation[]; period?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const paid = tickets.filter((t) => t.paidAmount > 0);
   return (
     <View style={styles.totals}>
@@ -50,6 +53,7 @@ export function Totals({ tickets, period }: { tickets: Violation[]; period?: str
 }
 
 export function PayOnNyc({ plate, state }: { plate: string; state: string }) {
+  const styles = useStyles();
   const { copied, copy } = useCopy();
   const [error, setError] = useState('');
   return (
@@ -83,6 +87,8 @@ export function PayOnNyc({ plate, state }: { plate: string; state: string }) {
 }
 
 export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; newIds?: string[] }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { copied, copy } = useCopy();
   const [visible, setVisible] = useState(PAGE);
   const now = readDate(today()) ?? '';
@@ -153,7 +159,7 @@ export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; new
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   pay: { gap: 8 },
   copied: { fontSize: 16, fontWeight: '600', color: colors.paid },
   copy: { fontWeight: '600', color: colors.plate },
@@ -184,4 +190,4 @@ const styles = StyleSheet.create({
   dueBy: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.ink },
   late: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.alert },
   amount: { fontSize: 20, fontWeight: '700', color: colors.ink },
-});
+}));

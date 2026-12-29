@@ -1,9 +1,10 @@
 // Lets someone look at all tickets, one year, or their own From and To dates.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { readDate, today, typeDate, yearPeriod, type Period } from '../period';
-import { Button, colors, ErrorText, Field } from './ui';
+import { Button, ErrorText, Field } from './ui';
+import { themed, useTheme } from '../theme';
 
 export function PeriodPicker({
   years,
@@ -12,6 +13,8 @@ export function PeriodPicker({
   years: string[];
   onChange: (period: Period | null) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [choice, setChoice] = useState('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState(today);
@@ -54,7 +57,7 @@ export function PeriodPicker({
             onPress={() => choose(key)}
             style={[styles.option, choice === key && styles.chosen]}
           >
-            <Text style={[styles.label, choice === key && { color: '#ffffff' }]}>{label}</Text>
+            <Text style={[styles.label, choice === key && { color: colors.surface }]}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -92,7 +95,7 @@ export function PeriodPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
     minHeight: 44,
@@ -104,4 +107,4 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: colors.ink },
   label: { fontSize: 16, fontWeight: '600', color: colors.ink },
   dates: { flexDirection: 'row', gap: 12 },
-});
+}));

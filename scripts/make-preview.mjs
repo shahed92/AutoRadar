@@ -9,12 +9,12 @@ let html = readFileSync('dist/index.html', 'utf8');
 const tags = [...html.matchAll(/<script src="\/([^"]+)"[^>]*><\/script>/g)];
 if (tags.length === 0) throw new Error('No app script found in dist/index.html');
 
-// Join the scripts in order, and put the small icons inside the script itself.
+// Join the scripts in order, and put the pictures inside the script itself.
 const app = tags
   .map((tag) => readFileSync(`dist/${tag[1]}`, 'utf8'))
   .join('\n;\n')
-  .replace(/"\/(assets\/[^"]+\.png)"/g, (_, path) =>
-    JSON.stringify(`data:image/png;base64,${readFileSync(`dist/${path}`, 'base64')}`),
+  .replace(/"\/(assets\/[^"]+\.(png|webp))"/g, (_, path, type) =>
+    JSON.stringify(`data:image/${type};base64,${readFileSync(`dist/${path}`, 'base64')}`),
   );
 writeFileSync('preview/app.js', app);
 
