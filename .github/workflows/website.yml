@@ -30,8 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build:web
-      # GitHub shows 404.html for addresses it does not know, so the app can open them itself.
-      - run: cp dist/index.html dist/404.html
+      - run: node scripts/finish-website.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
