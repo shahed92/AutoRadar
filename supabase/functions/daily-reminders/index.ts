@@ -1,18 +1,20 @@
 // The daily check. The database calls this every morning, even when nobody has the app open.
 // It compares every vehicle with NYC's records, then sends notifications and emails
-// about new tickets and tickets that are due soon.
+// about new tickets, tickets that are due soon, and vehicle dates that are about to run out.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@11';
 
 import { CHECK_AGAIN_AFTER, checkAll, type Vehicle } from '../_shared/check.ts';
 import { sendToDevices, type Device } from '../_shared/push.ts';
 import { byPerson, writeEmail, writePush, type Ticket } from './email.ts';
+import { writeVehicleEmail, writeVehiclePush, type VehicleReminder } from './vehicle-email.ts';
 
 // Supabase's free plan stops a run after 150 seconds. The schedule runs this several times
 // each morning, so anything unfinished is picked up a few minutes later.
 const STOP_LOOKUPS_AFTER = 70_000;
 const STOP_PUSHES_AFTER = 85_000;
 const STOP_EMAILS_AFTER = 110_000;
+const STOP_VEHICLE_REMINDERS_AFTER = 125_000;
 const MOST_VEHICLES = 500;
 
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -97,6 +99,50 @@ async function sendPushes(stopAt: number) {
   return pushed;
 }
 
+/** Registration, insurance and inspection dates. Separate from tickets, so neither can stop the other. */
+async function sendVehicleReminders(stopAt: number) {
+  const { data, error } = await admin.rpc('vehicle_reminders_due');
+  if (error) throw error;
+  const people = byPerson(data as VehicleReminder[]);
+  const gmail = connectToGmail();
+  const mark = async (items: VehicleReminder[], channel: 'email' | 'push') => {
+    const notices = items.map(({ reminder_id, expires_on, step }) => ({ reminder_id, expires_on, step }));
+    const { error: markError } = await admin.rpc('mark_vehicle_reminders', { notices, channel });
+    // Stop rather than risk sending the same reminders again and again.
+    if (markError) throw markError;
+  };
+
+  let sent = 0;
+  let pushed = 0;
+  for (const items of people) {
+    if (Date.now() > stopAt) break;
+    const forPhone = items.filter((r) => r.need_push);
+    if (forPhone.length > 0) {
+      const { data: devices, error: deviceError } = await admin
+        .from('push_devices')
+        .select('endpoint, p256dh, auth')
+        .eq('user_id', items[0].user_id);
+      if (deviceError) throw deviceError;
+      await mark(forPhone, 'push'); // Marked first, so a problem can never repeat it.
+      try {
+        pushed += await sendToDevices(admin, devices as Device[], writeVehiclePush(forPhone));
+      } catch (problem) {
+        console.error('Vehicle notification failed', (problem as Error).message);
+      }
+    }
+    if (!gmail) continue;
+    try {
+      await gmail.mail.sendMail({ from: gmail.from, to: items[0].email, ...writeVehicleEmail(items) });
+    } catch (problem) {
+      console.error('Vehicle email failed', (problem as { code?: string }).code ?? 'unknown');
+      continue;
+    }
+    sent++;
+    await mark(items, 'email');
+  }
+  return { sent, notSent: people.length - sent, pushed };
+}
+
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return Response.json({ error: 'Use POST' }, { status: 405 });
 
@@ -107,6 +153,11 @@ Deno.serve(async (request) => {
   if (allowed !== true) return Response.json({ error: 'Not allowed' }, { status: 401 });
 
   const started = Date.now();
+  const vehicleReminders = () =>
+    sendVehicleReminders(started + STOP_VEHICLE_REMINDERS_AFTER).catch((problem) => {
+      console.error('Vehicle reminders failed', (problem as Error).message);
+      return { sent: 0, notSent: 1, pushed: 0 };
+    });
   try {
     const before = new Date(started - CHECK_AGAIN_AFTER).toISOString();
     const { data, error } = await admin
@@ -123,11 +174,13 @@ Deno.serve(async (request) => {
       return 0;
     });
     const emails = await sendReminders(started + STOP_EMAILS_AFTER);
-    const result = { ...checks, pushed, ...emails };
+    const vehicles = await vehicleReminders();
+    const result = { ...checks, pushed, ...emails, vehicles };
     console.log('Daily check', JSON.stringify(result));
-    return Response.json(result, { status: checks.failed || emails.notSent ? 207 : 200 });
+    return Response.json(result, { status: checks.failed || emails.notSent || vehicles.notSent ? 207 : 200 });
   } catch (problem) {
     console.error('Daily check failed', (problem as Error).message);
+    await vehicleReminders(); // These do not depend on tickets, so they still go out.
     return Response.json({ error: 'Daily check failed' }, { status: 500 });
   }
 });

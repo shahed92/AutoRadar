@@ -1,10 +1,13 @@
 // The pretend version, used by the preview. Nothing is sent or saved.
-import { sampleVehicles, sampleViolations } from '../data/sample';
+import { sampleReminders, sampleVehicles, sampleViolations } from '../data/sample';
+import { STEPS } from '../reminders';
+import type { NewReminder } from '../types';
 import type { Backend } from './types';
 
 export function createSampleBackend(): Backend {
   let vehicles = sampleVehicles;
   let violations = sampleViolations;
+  let reminders = sampleReminders;
   let tell: (signedIn: boolean) => void = () => {};
 
   return {
@@ -46,18 +49,45 @@ export function createSampleBackend(): Backend {
     async signOut() {
       vehicles = sampleVehicles;
       violations = sampleViolations;
+      reminders = sampleReminders;
       tell(false);
     },
     async deleteAccount() {
       vehicles = sampleVehicles;
       violations = sampleViolations;
+      reminders = sampleReminders;
       tell(false);
     },
     async load() {
-      return { vehicles, violations };
+      return { vehicles, violations, reminders };
     },
     async addVehicle(vehicle) {
-      vehicles = [...vehicles, { ...vehicle, id: `v${Date.now()}`, lastCheckedAt: null }];
+      const id = `v${Date.now()}`;
+      const details = { make: '', model: '', year: null, vinLast4: '' };
+      vehicles = [...vehicles, { ...vehicle, ...details, id, lastCheckedAt: null }];
+      return id;
+    },
+    async describeVehicle(id, details) {
+      vehicles = vehicles.map((v) => (v.id === id ? { ...v, ...details } : v));
+    },
+    async saveReminder(reminder) {
+      const same = (r: NewReminder) =>
+        r.vehicleId === reminder.vehicleId && r.kind === reminder.kind;
+      const old = reminders.find(same);
+      const settings = old ?? {
+        id: `r${Date.now()}${reminder.kind}`,
+        remindersOn: true,
+        remindDays: STEPS,
+        seenStep: null,
+      };
+      const seenStep = old?.expiresOn === reminder.expiresOn ? old.seenStep : null;
+      reminders = [...reminders.filter((r) => !same(r)), { ...settings, ...reminder, seenStep }];
+    },
+    async changeReminder(id, changes) {
+      reminders = reminders.map((r) => (r.id === id ? { ...r, ...changes } : r));
+    },
+    async removeReminder(id) {
+      reminders = reminders.filter((r) => r.id !== id);
     },
     async checkViolations() {
       const lastCheckedAt = new Date().toISOString();
@@ -67,6 +97,7 @@ export function createSampleBackend(): Backend {
     async removeVehicle(id) {
       vehicles = vehicles.filter((v) => v.id !== id);
       violations = violations.filter((t) => t.vehicleId !== id);
+      reminders = reminders.filter((r) => r.vehicleId !== id);
     },
     // The preview never offers notifications.
     async pushKey() {

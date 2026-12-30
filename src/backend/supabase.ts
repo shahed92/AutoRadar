@@ -6,9 +6,10 @@ import { AppState, Platform } from 'react-native';
 
 import { currentDevice, turnOffDevice } from '../notifications';
 import { searchNyc } from '../search';
+import type { ReminderKind } from '../types';
 import { finishGoogleSignIn, signInWithGoogle } from './google';
 import { sessionStorage } from './session-storage';
-import { FriendlyError, type Backend } from './types';
+import { FriendlyError, type Backend, type ReminderChanges } from './types';
 
 type ViolationRow = {
   id: string;
@@ -21,6 +22,20 @@ type ViolationRow = {
   paid_amount: number;
   status: 'due' | 'paid' | 'closed';
   seen_at: string | null;
+};
+
+type ReminderRow = {
+  id: string;
+  vehicle_id: string;
+  kind: ReminderKind;
+  expires_on: string;
+  month_only: boolean;
+  company: string;
+  effective_on: string | null;
+  reference_last4: string;
+  reminders_on: boolean;
+  remind_days: number[];
+  seen_step: number | null;
 };
 
 const loginMessages: Record<string, string> = {
@@ -167,15 +182,38 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       await client.auth.signOut({ scope: 'local' });
     },
     async load() {
-      const [vehicles, violations] = await Promise.all([
-        client.from('vehicles').select('id, plate, state, nickname, last_checked_at').order('created_at'),
+      const [vehicles, violations, reminders] = await Promise.all([
+        client
+          .from('vehicles')
+          .select('id, plate, state, nickname, last_checked_at, make, model, year, vin_last4')
+          .order('created_at'),
         loadViolations(),
+        client
+          .from('vehicle_reminders')
+          .select(
+            'id, vehicle_id, kind, expires_on, month_only, company, effective_on, reference_last4, reminders_on, remind_days, seen_step',
+          ),
       ]);
       if (vehicles.error) throw vehicles.error;
+      if (reminders.error) throw reminders.error;
       return {
-        vehicles: vehicles.data.map(({ last_checked_at, ...vehicle }) => ({
+        vehicles: vehicles.data.map(({ last_checked_at, vin_last4, ...vehicle }) => ({
           ...vehicle,
           lastCheckedAt: last_checked_at,
+          vinLast4: vin_last4,
+        })),
+        reminders: (reminders.data as ReminderRow[]).map((row) => ({
+          id: row.id,
+          vehicleId: row.vehicle_id,
+          kind: row.kind,
+          expiresOn: row.expires_on,
+          monthOnly: row.month_only,
+          company: row.company,
+          effectiveOn: row.effective_on,
+          referenceLast4: row.reference_last4,
+          remindersOn: row.reminders_on,
+          remindDays: row.remind_days,
+          seenStep: row.seen_step,
         })),
         violations: violations.map((row) => ({
           id: row.id,
@@ -192,11 +230,46 @@ export function createSupabaseBackend(url: string, publishableKey: string): Back
       };
     },
     async addVehicle(vehicle) {
-      const { error } = await client.from('vehicles').insert(vehicle);
+      const { data, error } = await client.from('vehicles').insert(vehicle).select('id').single();
       if (error?.code === '23505') throw new FriendlyError('You already added this plate.');
       if (error?.message === 'vehicle_limit') {
         throw new FriendlyError('You can add up to 20 vehicles. Remove one to add another.');
       }
+      if (error) throw error;
+      return data.id;
+    },
+    async describeVehicle(id, { vinLast4, ...details }) {
+      const { error } = await client
+        .from('vehicles')
+        .update({ ...details, ...(vinLast4 === undefined ? {} : { vin_last4: vinLast4 }) })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    async saveReminder(reminder) {
+      const { error } = await client.from('vehicle_reminders').upsert(
+        {
+          vehicle_id: reminder.vehicleId,
+          kind: reminder.kind,
+          expires_on: reminder.expiresOn,
+          month_only: reminder.monthOnly,
+          company: reminder.company,
+          effective_on: reminder.effectiveOn,
+          reference_last4: reminder.referenceLast4,
+        },
+        { onConflict: 'vehicle_id,kind' },
+      );
+      if (error) throw error;
+    },
+    async changeReminder(id, { remindersOn, remindDays, seenStep }: ReminderChanges) {
+      const { error } = await client
+        .from('vehicle_reminders')
+        // Whatever is left out is not sent, so it stays as it was.
+        .update({ reminders_on: remindersOn, remind_days: remindDays, seen_step: seenStep })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    async removeReminder(id) {
+      const { error } = await client.from('vehicle_reminders').delete().eq('id', id);
       if (error) throw error;
     },
     async checkViolations() {

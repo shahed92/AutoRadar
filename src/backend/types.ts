@@ -1,10 +1,28 @@
 // What the screens need from "behind the scenes". Two versions exist:
 // sample.ts pretends, and supabase.ts is the real one.
 import type { Found, Search } from '../search';
-import type { LoginMethod, NewVehicle, Vehicle, Violation } from '../types';
+import type {
+  LoginMethod,
+  NewReminder,
+  NewVehicle,
+  Vehicle,
+  VehicleDetails,
+  VehicleReminder,
+  Violation,
+} from '../types';
 
 /** What a browser hands out so that notifications can reach it. */
 export type PushDevice = { endpoint: string; p256dh: string; auth: string };
+
+export type Saved = {
+  vehicles: Vehicle[];
+  violations: Violation[];
+  reminders: VehicleReminder[];
+};
+
+export type ReminderChanges = Partial<
+  Pick<VehicleReminder, 'remindersOn' | 'remindDays' | 'seenStep'>
+>;
 
 export type Backend = {
   isSample: boolean;
@@ -25,8 +43,14 @@ export type Backend = {
   signOut: () => Promise<void>;
   /** Erases the account and everything saved with it, for good. */
   deleteAccount: () => Promise<void>;
-  load: () => Promise<{ vehicles: Vehicle[]; violations: Violation[] }>;
-  addVehicle: (vehicle: NewVehicle) => Promise<void>;
+  load: () => Promise<Saved>;
+  /** Returns the new vehicle's id. */
+  addVehicle: (vehicle: NewVehicle) => Promise<string>;
+  describeVehicle: (id: string, details: VehicleDetails) => Promise<void>;
+  /** Replaces the vehicle's earlier reminder of the same kind. */
+  saveReminder: (reminder: NewReminder) => Promise<void>;
+  changeReminder: (id: string, changes: ReminderChanges) => Promise<void>;
+  removeReminder: (id: string) => Promise<void>;
   /** Compares vehicles with NYC's records. Says how many could not be checked. */
   checkViolations: () => Promise<{ failed: number }>;
   removeVehicle: (id: string) => Promise<void>;

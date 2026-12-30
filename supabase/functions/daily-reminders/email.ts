@@ -42,8 +42,8 @@ function safe(text: string) {
 }
 
 /** Puts each person's tickets together, so nobody gets more than one email per run. */
-export function byPerson(tickets: Ticket[]) {
-  const people = new Map<string, Ticket[]>();
+export function byPerson<T extends { user_id: string }>(tickets: T[]) {
+  const people = new Map<string, T[]>();
   for (const ticket of tickets) {
     people.set(ticket.user_id, [...(people.get(ticket.user_id) ?? []), ticket]);
   }

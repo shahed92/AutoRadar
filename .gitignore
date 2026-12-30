@@ -42,3 +42,6 @@ yarn-error.*
 
 # generated preview
 /preview/
+
+# Copied from node_modules by scripts/copy-photo-tools.mjs
+public/photo-tools/

@@ -10,16 +10,17 @@ import {
 } from 'react';
 
 import { backend } from '../backend';
-import { messageFor } from '../backend/types';
+import { messageFor, type ReminderChanges, type Saved } from '../backend/types';
 import { onNotificationOpened } from '../notifications';
-import type { NewVehicle, Vehicle, Violation } from '../types';
+import type { NewReminder, NewVehicle, VehicleDetails } from '../types';
 
 type AppState = {
   /** null while we are still finding out. */
   signedIn: boolean | null;
   me: { name: string; email: string } | null;
-  vehicles: Vehicle[];
-  violations: Violation[];
+  vehicles: Saved['vehicles'];
+  violations: Saved['violations'];
+  reminders: Saved['reminders'];
   loading: boolean;
   loadError: string;
   reload: () => Promise<void>;
@@ -27,14 +28,19 @@ type AppState = {
   checking: boolean;
   checkFailed: boolean;
   checkViolations: () => Promise<void>;
-  addVehicle: (vehicle: NewVehicle) => Promise<void>;
+  /** Returns the new vehicle's id. */
+  addVehicle: (vehicle: NewVehicle) => Promise<string>;
+  /** Saves a confirmed reminder, and anything new the photo said about the vehicle. */
+  saveReminder: (reminder: NewReminder, details?: VehicleDetails) => Promise<void>;
+  changeReminder: (id: string, changes: ReminderChanges) => Promise<void>;
+  removeReminder: (id: string) => Promise<void>;
   removeVehicle: (id: string) => Promise<void>;
   markSeen: (vehicleId: string) => Promise<void>;
 };
 
 const AppStateContext = createContext<AppState | null>(null);
 
-const nothing = { vehicles: [] as Vehicle[], violations: [] as Violation[] };
+const nothing: Saved = { vehicles: [], violations: [], reminders: [] };
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -101,9 +107,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       checkFailed,
       checkViolations,
       addVehicle: async (vehicle) => {
-        await backend.addVehicle(vehicle);
+        const id = await backend.addVehicle(vehicle);
         await reload();
         checkViolations(); // Not awaited: the list can show while NYC answers.
+        return id;
+      },
+      saveReminder: async (reminder, details) => {
+        if (details && Object.keys(details).length > 0) {
+          await backend.describeVehicle(reminder.vehicleId, details);
+        }
+        await backend.saveReminder(reminder);
+        await reload();
+      },
+      changeReminder: async (id, changes) => {
+        await backend.changeReminder(id, changes);
+        await reload();
+      },
+      removeReminder: async (id) => {
+        await backend.removeReminder(id);
+        await reload();
       },
       removeVehicle: async (id) => {
         await backend.removeVehicle(id);
