@@ -96,9 +96,10 @@ const place = (x: number, y: number, width: number, height: number) =>
     height: `${(height / HEIGHT) * 100}%`,
   }) as const;
 
-/** On a phone the reminder card is a little larger compared with the car. */
+/** The words on the reminder card keep a readable size, however small the car is. */
 export function CarScene({ width, phone }: { width: number; phone: boolean }) {
-  const u = (width / WIDTH) * (phone ? 1.15 : 1);
+  const letters = phone ? 13 : 15;
+  const u = letters / 23.5;
   const { name, colors } = useTheme();
   const styles = useStyles();
   return (
@@ -143,7 +144,13 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
         ))}
       </Svg>
       <Image source={require('../../assets/car.webp')} style={place(70, 175, 560, 270)} />
-      <View style={[styles.noticeRow, { top: (width / WIDTH) * (phone ? 32 : 61) }]}>
+      <View
+        style={[
+          styles.noticeRow,
+          phone && styles.noticeRowPhone,
+          { top: (width / WIDTH) * (phone ? 32 : 61) },
+        ]}
+      >
         <View
           style={[
             styles.notice,
@@ -156,7 +163,7 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
               fill={colors.yellow}
             />
           </Svg>
-          <Text numberOfLines={1} style={[styles.noticeText, { fontSize: 23.5 * u }]}>
+          <Text numberOfLines={1} style={[styles.noticeText, { fontSize: letters }]}>
             Payment due in 7 days
           </Text>
         </View>
@@ -166,7 +173,9 @@ export function CarScene({ width, phone }: { width: number; phone: boolean }) {
 }
 
 const useStyles = themed((colors) => ({
-  noticeRow: { position: 'absolute', left: '20%', right: '8.5%', alignItems: 'center' },
+  noticeRow: { position: 'absolute', left: '15%', right: '3.5%', alignItems: 'center' },
+  // Keeps the card between the two towers.
+  noticeRowPhone: { left: '6%', right: '4%' },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
