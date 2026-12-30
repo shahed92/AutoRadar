@@ -5,6 +5,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { formatDate, formatMoney } from '../format';
 import { addUp, dueDate, readDate, today } from '../period';
+import { ticketPicture } from '../search';
 import type { Violation } from '../types';
 import { Button, ErrorText } from './ui';
 import { themed, useTheme } from '../theme';
@@ -91,6 +92,7 @@ export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; new
   const { colors } = useTheme();
   const { copied, copy } = useCopy();
   const [visible, setVisible] = useState(PAGE);
+  const [notOpened, setNotOpened] = useState('');
   const now = readDate(today()) ?? '';
   return (
     <>
@@ -128,6 +130,22 @@ export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; new
                     {item.paidAmount > 0 ? (
                       <Text style={styles.detail}>{formatMoney(item.paidAmount)} already paid</Text>
                     ) : null}
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={`View ticket ${item.ticketNumber} on NYC's site`}
+                      onPress={() => {
+                        setNotOpened('');
+                        Linking.openURL(ticketPicture(item.ticketNumber)).catch(() =>
+                          setNotOpened(item.id),
+                        );
+                      }}
+                      style={({ pressed }) => [styles.view, pressed && { opacity: 0.6 }]}
+                    >
+                      <Text style={styles.viewText}>View ticket</Text>
+                    </Pressable>
+                    {notOpened === item.id ? (
+                      <ErrorText>We could not open NYC&apos;s page. Please try again.</ErrorText>
+                    ) : null}
                   </>
                 ) : null}
               </View>
@@ -145,7 +163,8 @@ export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; new
       {tickets.some((t) => t.status === 'due') ? (
         <Text style={styles.detail}>
           Due dates are worked out by AutoRadar as 30 days after the issue date, because NYC&apos;s
-          records do not list them. For a camera ticket, go by the notice NYC mailed you.
+          records do not list them. For a camera ticket, go by the notice NYC mailed you. View
+          ticket opens NYC&apos;s own picture of the ticket, which may be missing for some.
         </Text>
       ) : null}
       {tickets.length > visible ? (
@@ -238,5 +257,16 @@ const useStyles = themed((colors) => ({
   detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
   dueBy: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.ink },
   late: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: colors.alert },
+  view: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    marginTop: 8,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  viewText: { fontSize: 16, fontWeight: '700', color: colors.ink },
   amount: { fontSize: 20, fontWeight: '700', color: colors.ink },
 }));

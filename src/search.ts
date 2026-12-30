@@ -18,6 +18,16 @@ export function readSearch(text: string): Search | null {
   return null;
 }
 
+/**
+ * NYC's own picture of a ticket. Their records list this same link for each ticket, and the only
+ * thing in it that changes is the ticket number, written in base64 three times over.
+ */
+export function ticketPicture(ticketNumber: string) {
+  const code = btoa(btoa(btoa(ticketNumber)));
+  const query = `searchID=${encodeURIComponent(code)}&locationName=_____________________`;
+  return `https://nycserv.nyc.gov/NYCServWeb/ShowImage?${query}`;
+}
+
 type FoundRecord = NycRecord & { plate?: string; state?: string };
 
 /** The same plate can exist in several states, so each state is its own vehicle. Newest first. */
