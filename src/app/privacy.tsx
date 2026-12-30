@@ -13,6 +13,8 @@ const sections: { title: string; points: string[] }[] = [
       'If you sign in with Google, the name and picture address Google sends with your email. We use the name only to show your initials, and we do not use the picture.',
       'The plate, state and optional nickname of each vehicle you add, so we know what to check.',
       'The tickets New York City lists for those plates, when you saw them and when we emailed or notified you, so you get each reminder once.',
+      'The registration, insurance and inspection dates you save, with the insurance company, the last 4 characters of the policy or sticker number, and the make, model, year and last 4 characters of the VIN if you keep them, so we can remind you and recognize your vehicle in the next photo.',
+      'Which reminders we sent you, so you get each one once.',
       'If you turn on notifications, the address your browser gives us to reach that device. We delete it when you turn them off or sign out.',
       'On your device: your login, and whether you chose light or dark.',
     ],
@@ -20,6 +22,7 @@ const sections: { title: string; points: string[] }[] = [
   {
     title: 'What we do not do',
     points: [
+      'We never receive your photos. Your own device reads them, and they are gone when you close the window. We never save a full VIN or policy number.',
       'We do not sell your data, show ads or follow you around the web.',
       'We never see your card. You pay tickets on the city’s own website.',
     ],
@@ -47,7 +50,7 @@ const sections: { title: string; points: string[] }[] = [
   {
     title: 'Deleting your data',
     points: [
-      'Remove a vehicle, and its tickets are deleted from AutoRadar too.',
+      'Remove a vehicle, and its tickets and dates are deleted from AutoRadar too.',
       'To erase everything, sign in, open Account & privacy, and press Delete my account. It happens right away and cannot be undone. Emails already sent stay in your inbox, and technical records expire on their own.',
     ],
   },
@@ -62,7 +65,7 @@ export default function Privacy() {
         Privacy
       </Text>
       <Text style={styles.text}>
-        AutoRadar keeps as little as it can. Last updated December 29, 2026.
+        AutoRadar keeps as little as it can. Last updated December 30, 2026.
       </Text>
       {sections.map(({ title, points }) => (
         <View key={title} style={styles.section}>

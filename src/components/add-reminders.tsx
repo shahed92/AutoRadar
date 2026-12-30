@@ -520,7 +520,6 @@ function Sheet({ start, onClose }: { start: Start; onClose: () => void }) {
               const ids = group.filter((d) => !d.saved).map((d) => d.id);
               setDrafts((all) => all.map((d) => (ids.includes(d.id) ? { ...d, ...changes, error: '' } : d)));
             }}
-            onSplit={(id) => changeDraft(id, { target: null, why: '', confirmed: false })}
           />
           {group.map((draft) => {
             const old =
@@ -538,6 +537,13 @@ function Sheet({ start, onClose }: { start: Start; onClose: () => void }) {
                   newPhoto={(from) => getPhotos(from, draft.id)}
                   remove={() => remove(draft)}
                   save={() => save([draft])}
+                  // Its own group then asks which vehicle it is for.
+                  move={
+                    group.length > 1
+                      ? () => changeDraft(draft.id, { target: null, why: '', confirmed: false })
+                      : undefined
+                  }
+                  only={unsaved.length === 1}
                 />
                 {camera?.replace === draft.id ? cameraWindow() : null}
               </View>
@@ -605,7 +611,9 @@ function Sheet({ start, onClose }: { start: Start; onClose: () => void }) {
           ref={box}
           style={[
             styles.sheet,
-            wide ? [styles.sheetWide, { maxHeight: window.height - 48 }] : { paddingTop: insets.top },
+            wide
+              ? [styles.sheetWide, { maxHeight: window.height - 48 }]
+              : { flex: 1, paddingTop: insets.top },
           ]}
         >
           <View style={styles.head}>
@@ -638,17 +646,16 @@ function VehicleChoice({
   group,
   locked,
   onChange,
-  onSplit,
 }: {
   group: Draft[];
   locked: boolean;
   onChange: (changes: { target: Target | null; why: string; confirmed: boolean }) => void;
-  onSplit: (id: string) => void;
 }) {
   const styles = useStyles();
   const { vehicles } = useAppState();
   const [changing, setChanging] = useState(false);
-  const { target, why } = group[0];
+  const { target } = group[0];
+  const why = [...new Set(group.map((d) => d.why))].filter(Boolean).join(' ');
   const confirmed = group.every((d) => d.confirmed);
   const saved = target && 'id' in target ? vehicles.find((v) => v.id === target.id) : undefined;
   const fresh = target && 'plate' in target ? target : null;
@@ -657,7 +664,6 @@ function VehicleChoice({
     : fresh
       ? `${fresh.plate || 'New vehicle'}${fresh.state ? ` (${fresh.state})` : ''}`
       : '';
-  const split = group.filter((d) => d.preview && !d.saved);
 
   if (locked || (confirmed && !changing)) {
     return (
@@ -745,18 +751,6 @@ function VehicleChoice({
           ) : null}
         </>
       )}
-      {target && split.length > 1 ? (
-        <View style={{ gap: 2 }}>
-          <Text style={styles.small}>Not all for the same vehicle?</Text>
-          {split.map((d, i) => (
-            <TextLink
-              key={d.id}
-              label={`Move photo ${i + 1}${d.kind ? ` (${d.kind})` : ''} to another vehicle`}
-              onPress={() => onSplit(d.id)}
-            />
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -782,8 +776,8 @@ const useStyles = themed((colors) => ({
     padding: 24,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
-  sheet: { flex: 1, width: '100%', backgroundColor: colors.surface },
-  sheetWide: { flex: undefined, maxWidth: 720, borderRadius: 18, overflow: 'hidden' },
+  sheet: { width: '100%', backgroundColor: colors.surface },
+  sheetWide: { maxWidth: 720, borderRadius: 18, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 10, paddingTop: 14 },
   heading: { flex: 1, fontSize: 24, lineHeight: 30, fontWeight: '800', color: colors.ink },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -825,7 +819,7 @@ const useStyles = themed((colors) => ({
   vehicleBox: { gap: 12, padding: 16, borderRadius: 14, backgroundColor: colors.field },
   newVehicle: { flexDirection: 'row', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  footer: { gap: 12, padding: 16, borderTopWidth: 1, borderTopColor: colors.line },
+  footer: { gap: 12, paddingHorizontal: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line },
   footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   ask: { fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.ink },
 }));

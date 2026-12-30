@@ -67,8 +67,6 @@ function Dashboard() {
         </Pressable>
       ) : null}
 
-      <ReminderNotices />
-
       {loading ? <Text style={styles.empty}>Loading your vehicles…</Text> : null}
       {loadError ? (
         <View>
@@ -82,6 +80,8 @@ function Dashboard() {
           {addButton}
         </View>
       ) : null}
+
+      <ReminderNotices />
 
       <VehicleList withReminders />
 

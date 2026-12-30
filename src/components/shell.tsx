@@ -218,8 +218,9 @@ export function TopBar({ title, back }: { title: string; back: boolean }) {
       ) : null}
       <Text
         accessibilityRole="header"
-        numberOfLines={1}
-        style={[styles.title, { fontSize: wide ? 46 : 23 }]}
+        numberOfLines={wide ? 1 : 2}
+        // Long names go on two lines on a phone, instead of being cut off.
+        style={[styles.title, { fontSize: wide ? 46 : title.length > 16 ? 19 : 23 }]}
       >
         {title}
       </Text>

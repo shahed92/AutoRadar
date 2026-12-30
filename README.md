@@ -19,6 +19,7 @@ Try it at https://shahed92.github.io/AutoRadar/.
 | 5 | Security review: a 20 vehicle limit, account deletion, a privacy page and a robot check |
 | 5+ | New signed-in pages with a menu, a new logo, and "Coming soon" pages for planned reminders |
 | 6 | Notifications on phones and computers, next to the reminder emails |
+| 7 | Registration, insurance and inspection reminders, filled in from photos |
 
 ## Features
 
@@ -26,13 +27,12 @@ Being built first:
 
 - Traffic violation alerts, including parking tickets, speed cameras and red-light cameras
 - More than one vehicle per person
+- Registration, insurance and inspection reminders, typed in or read from photos
 
 Planned for later:
 
 - Toll and E-ZPass reminders
-- Registration renewal reminders
-- Insurance expiration reminders
-- Vehicle inspection and maintenance reminders
+- Vehicle maintenance reminders
 
 ## Run it on your computer
 
@@ -68,6 +68,9 @@ Expo Go is a free app that opens AutoRadar on a phone while we are building it.
 - `src/search.ts` finds tickets without signing in, straight from NYC's public records.
 - `src/state/app-state.tsx` shares the signed-in state and vehicles with every screen.
 - `src/backend/` talks to Supabase, or pretends to when no project is connected.
+- `src/photos/` reads photos: `scan.web.ts` runs the reader, `read.ts` finds the dates and details,
+  and `match.ts` suggests the vehicle.
+- `public/photo-worker.js` straightens and sharpens photos in the background.
 - `src/data/sample.ts` holds the made-up data.
 - `supabase/migrations/` holds the database tables and the rules for who sees what.
 - `supabase/functions/check-violations/` looks up a person's plates in
@@ -92,6 +95,30 @@ sends each person at most one email per run, listing:
 Each ticket is emailed once for each reason. The emails are sent through a Gmail account. Its
 address and app password are saved in Supabase as `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD`,
 never in this code.
+
+## How photos are read
+
+"Add from Photos" works in the website version. Everything happens on the person's own device:
+
+1. The picture is checked (JPEG, PNG, WebP or HEIC only), turned the right way up, resized, and made
+   clearer.
+2. [Tesseract](https://github.com/naptha/tesseract.js), a free text reader, finds the words. It
+   comes from our own website (about 6 MB, once) and is only downloaded when it is needed.
+   `scripts/copy-photo-tools.mjs` puts it there before each build.
+3. `read.ts` looks for the details. A date counts as the expiration date only when the document
+   says so. Otherwise it stays empty and the person chooses or types it.
+4. The person checks every card and confirms the vehicle. Only then is anything saved, and only the
+   last 4 characters of a VIN or policy number.
+
+HEIC photos are opened by the browser, or by [heic-to](https://github.com/hoppergee/heic-to)
+(LGPL-3.0, used unchanged) where the browser cannot.
+
+## How date reminders work
+
+The same morning run sends an email, and a notification where they are on, 60, 30, 15, 7 and 1 days
+before each date and on the day. People can choose other steps or turn them off. The database
+works out what is due from the dates as they are that morning, so changing a date cancels the old
+reminders, and `vehicle_reminder_notices` makes sure that nothing is sent twice.
 
 ## Connect it to Supabase
 

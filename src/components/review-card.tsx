@@ -19,6 +19,8 @@ export type CardActions = {
   newPhoto: (from: 'camera' | 'gallery') => void;
   remove: () => void;
   save: () => Promise<void>;
+  /** For a photo that was put with the wrong vehicle. */
+  move?: () => void;
 };
 
 export function ReviewCard({
@@ -28,10 +30,14 @@ export function ReviewCard({
   newPhoto,
   remove,
   save,
+  move,
+  only,
 }: CardActions & {
   draft: Draft;
   /** The date already saved for the same reminder, if there is one. */
   replaces?: string;
+  /** The last one left to save, so its button is the main one. */
+  only: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -240,7 +246,9 @@ export function ReviewCard({
       ) : null}
 
       <ErrorText>{draft.error}</ErrorText>
-      <Button label="Save Reminder" disabled={draft.progress !== null} onPress={save} />
+      <Button
+        kind={only ? 'primary' : 'outline'}
+        label="Save Reminder" disabled={draft.progress !== null} onPress={save} />
       <View style={styles.links}>
         <TextLink
           label={draft.editing ? 'Close Details' : 'Edit Details'}
@@ -252,6 +260,7 @@ export function ReviewCard({
             <TextLink label="Replace Photo" onPress={() => newPhoto('gallery')} />
           </>
         ) : null}
+        {move ? <TextLink label="Different vehicle" onPress={move} /> : null}
         <TextLink label={draft.preview ? 'Remove Photo' : 'Remove'} onPress={remove} />
       </View>
     </View>
