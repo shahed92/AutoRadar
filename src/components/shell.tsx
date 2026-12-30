@@ -111,7 +111,6 @@ function Menu({ u, phone, onDone }: { u: number; phone?: boolean; onDone?: () =>
       <View style={{ height: (phone ? 16 : 27) * u }} />
       {item('Dashboard', '/', 'dashboard')}
       {item('My Vehicles', '/vehicles', 'car', /^\/(vehicle|add-vehicle)/.test(path))}
-      {item('Tickets & Violations', '/tickets', 'ticket')}
       <Text
         style={[
           styles.label,
@@ -125,6 +124,7 @@ function Menu({ u, phone, onDone }: { u: number; phone?: boolean; onDone?: () =>
       >
         REMINDERS
       </Text>
+      {item('Tickets & Violations', '/tickets', 'ticket')}
       {item('Tolls & E-ZPass', '/reminders/tolls', 'road')}
       {kinds.map((k) => item(k.label, `/reminders/${k.kind}`, k.icon))}
       <View style={{ flexGrow: 1, minHeight: 24 }} />
