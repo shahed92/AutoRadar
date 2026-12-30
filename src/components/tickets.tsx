@@ -159,7 +159,39 @@ export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; new
   );
 }
 
+/** Good news: a plate without any tickets. */
+export function NoTickets({ detail }: { detail: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.none}>
+      <Text style={styles.smile} aria-hidden>
+        😊
+      </Text>
+      <Text style={styles.noneTitle}>There&apos;s no ticket yet</Text>
+      <Text style={styles.noneDetail}>{detail}</Text>
+    </View>
+  );
+}
+
 const useStyles = themed((colors) => ({
+  none: {
+    alignItems: 'center',
+    gap: 6,
+    padding: 24,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  smile: { fontSize: 48, lineHeight: 60 },
+  noneTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    textAlign: 'center',
+    color: colors.ink,
+  },
+  noneDetail: { fontSize: 15, lineHeight: 21, textAlign: 'center', color: colors.muted },
   pay: { gap: 8 },
   copied: { fontSize: 16, fontWeight: '600', color: colors.paid },
   copy: { fontWeight: '600', color: colors.plate },

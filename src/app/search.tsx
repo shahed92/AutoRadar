@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { backend } from '../backend';
-import { PayOnNyc, TicketList, Totals } from '../components/tickets';
+import { NoTickets, PayOnNyc, TicketList, Totals } from '../components/tickets';
 import { Button, ErrorText, Field, Plate, SampleNote, Screen } from '../components/ui';
 import { readSearch, type Found } from '../search';
 import { useAppState } from '../state/app-state';
@@ -75,10 +75,15 @@ export default function SearchTickets() {
         </View>
       ) : !found ? (
         <Text style={styles.detail}>Searching NYC records…</Text>
+      ) : found.length === 0 && readSearch(q)?.kind === 'plate' ? (
+        <NoTickets
+          detail={`We found no parking or camera tickets for ${q}. New ones can take a week or more to appear, so check that the plate is right.`}
+        />
       ) : found.length === 0 ? (
+        // Not good news: a ticket number that is not found is usually mistyped or very new.
         <Text style={styles.detail}>
-          No parking or camera tickets found for {q}. Check the number, and remember that new
-          tickets can take a week or more to appear.
+          We could not find ticket {q}. Check the number, and remember that new tickets can take a
+          week or more to appear.
         </Text>
       ) : (
         found.map((vehicle) => (

@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { messageFor } from '../../backend/types';
 import { PeriodPicker } from '../../components/period-picker';
-import { PayOnNyc, TicketList, Totals } from '../../components/tickets';
+import { NoTickets, PayOnNyc, TicketList, Totals } from '../../components/tickets';
 import { Button, ErrorText, Plate, SampleNote, Screen } from '../../components/ui';
 import { formatMoney, formatWhen } from '../../format';
 import { addUp, within, yearsOf, type Period } from '../../period';
@@ -65,13 +65,11 @@ export default function VehicleDetail() {
 
       {due + dueElsewhere > 0 ? <PayOnNyc plate={vehicle.plate} state={vehicle.state} /> : null}
 
-      {items.length === 0 ? (
+      {items.length === 0 && vehicle.lastCheckedAt ? (
+        <NoTickets detail="We found no parking or camera tickets for this plate. We will tell you when one appears." />
+      ) : items.length === 0 ? (
         <Text style={styles.detail}>
-          {vehicle.lastCheckedAt
-            ? 'No parking or camera tickets found for this plate.'
-            : checking
-              ? 'Checking NYC records…'
-              : 'This plate has not been checked yet.'}
+          {checking ? 'Checking NYC records…' : 'This plate has not been checked yet.'}
         </Text>
       ) : chosen.length === 0 ? (
         <Text style={styles.detail}>No tickets {period?.label}.</Text>
