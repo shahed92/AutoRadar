@@ -40,7 +40,7 @@
     "typecheck": "tsc --noEmit",
     "build:web": "node scripts/copy-photo-tools.mjs && expo export --platform web",
     "build:preview": "EXPO_NO_DOTENV=1 npm run build:web && node scripts/make-preview.mjs",
-    "test": "node --test supabase/functions/_shared/nyc.test.mjs supabase/functions/daily-reminders/email.test.mjs supabase/functions/daily-reminders/vehicle-email.test.mjs src/period.test.mjs src/search.test.mjs src/reminders.test.mjs src/photos/read.test.mjs"
+    "test": "node --test supabase/functions/_shared/nyc.test.mjs supabase/functions/daily-reminders/email.test.mjs supabase/functions/daily-reminders/vehicle-email.test.mjs src/period.test.mjs src/search.test.mjs src/reminders.test.mjs src/photos/read.test.mjs src/photos/drafts.test.mjs"
   },
   "private": true
 }

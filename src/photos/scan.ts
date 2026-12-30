@@ -9,6 +9,8 @@ export type Photo = {
   /** The version made ready for reading. Dropped as soon as it has been read. */
   picture: Blob | null;
   fingerprint: string;
+  /** The same for the very same file, and different for any other. */
+  hash: string;
   blurry: boolean;
 };
 

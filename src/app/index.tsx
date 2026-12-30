@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import { AddFromPhotos } from '../components/add-reminders';
 import { CarIcon, Icon } from '../components/icons';
 import { Notifications } from '../components/notifications';
-import { Blank, Button, ErrorText, Plate, SampleNote, Screen } from '../components/ui';
+import { ReminderNotices } from '../components/reminder-notices';
+import { Blank, Button, ErrorText, SampleNote, Screen } from '../components/ui';
+import { VehicleList } from '../components/vehicle-list';
 import { Welcome } from '../components/welcome';
 import { formatMoney } from '../format';
 import { useAppState } from '../state/app-state';
 import { brand, themed, useTheme } from '../theme';
 
-function MyVehicles() {
+function Dashboard() {
   const styles = useStyles();
   const { colors } = useTheme();
   const {
@@ -29,8 +32,9 @@ function MyVehicles() {
   const addButton = (
     <Button
       label="Add a vehicle"
+      kind="outline"
       big={none}
-      icon={<Icon name="plus" size={19} color={brand.onYellow} thick={3} />}
+      icon={<Icon name="plus" size={19} color={colors.ink} thick={3} />}
       onPress={() => router.push('/add-vehicle')}
     />
   );
@@ -40,8 +44,9 @@ function MyVehicles() {
       <Blank
         icon={<CarIcon width={110} color={colors.yellow} />}
         title="No vehicles yet"
-        text="Add a vehicle to set up reminders."
+        text="Add a vehicle, or start with a photo of its registration."
       >
+        <AddFromPhotos big />
         {addButton}
       </Blank>
     );
@@ -62,6 +67,8 @@ function MyVehicles() {
         </Pressable>
       ) : null}
 
+      <ReminderNotices />
+
       {loading ? <Text style={styles.empty}>Loading your vehicles…</Text> : null}
       {loadError ? (
         <View>
@@ -69,37 +76,14 @@ function MyVehicles() {
           <Button kind="quiet" label="Try again" onPress={reload} />
         </View>
       ) : null}
-      {vehicles.length > 0 ? <View style={styles.add}>{addButton}</View> : null}
+      {vehicles.length > 0 ? (
+        <View style={styles.actions}>
+          <AddFromPhotos />
+          {addButton}
+        </View>
+      ) : null}
 
-      <View style={styles.list}>
-        {vehicles.map((vehicle) => {
-          const due = violations
-            .filter((t) => t.vehicleId === vehicle.id)
-            .reduce((sum, t) => sum + t.amountDue, 0);
-          return (
-            <Pressable
-              key={vehicle.id}
-              accessibilityRole="button"
-              onPress={() => router.push(`/vehicle/${vehicle.id}`)}
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-            >
-              <Plate plate={vehicle.plate} state={vehicle.state} />
-              <View style={styles.rowText}>
-                <Text style={styles.name}>{vehicle.nickname || 'Vehicle'}</Text>
-                <Text style={[styles.due, due > 0 && { color: colors.alert, fontWeight: '600' }]}>
-                  {due > 0
-                    ? `${formatMoney(due)} due`
-                    : vehicle.lastCheckedAt
-                      ? 'Nothing due'
-                      : checking
-                        ? 'Checking NYC records…'
-                        : 'Not checked yet'}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      <VehicleList withReminders />
 
       {checkFailed && !checking ? (
         <View>
@@ -113,7 +97,8 @@ function MyVehicles() {
       {vehicles.length > 0 ? (
         <Text style={styles.reminderNote}>
           We check NYC records every morning. We email you when a new ticket appears, and again when
-          an unpaid ticket is due within 7 days.
+          an unpaid ticket is due within 7 days. Registration, insurance and inspection reminders go out
+          on the days you choose.
         </Text>
       ) : null}
 
@@ -126,7 +111,7 @@ function MyVehicles() {
 
 export default function Home() {
   const { signedIn } = useAppState();
-  return signedIn ? <MyVehicles /> : <Welcome />;
+  return signedIn ? <Dashboard /> : <Welcome />;
 }
 
 const useStyles = themed((colors) => ({
@@ -135,20 +120,5 @@ const useStyles = themed((colors) => ({
   reminderText: { color: brand.onRed, fontSize: 16, lineHeight: 23 },
   reminderNote: { fontSize: 15, lineHeight: 21, color: colors.muted },
   empty: { fontSize: 17, lineHeight: 25, color: colors.muted },
-  add: { alignSelf: 'flex-start', minWidth: 220 },
-  list: { gap: 14 },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 16,
-    padding: 18,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  rowText: { flexGrow: 1, gap: 2 },
-  name: { fontSize: 17, fontWeight: '600', color: colors.ink },
-  due: { fontSize: 16, color: colors.muted },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
 }));

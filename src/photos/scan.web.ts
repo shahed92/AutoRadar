@@ -113,7 +113,13 @@ export async function preparePhoto(photo: Blob): Promise<Photo> {
     if (problem instanceof FriendlyError) throw problem;
     throw new FriendlyError('We could not open this picture. It may be damaged. Please try another one.');
   }
-  return { ...prepared, id: crypto.randomUUID(), preview: URL.createObjectURL(prepared.preview) };
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await photo.arrayBuffer()));
+  return {
+    ...prepared,
+    id: crypto.randomUUID(),
+    hash: Array.from(hash, (byte) => byte.toString(16)).join(' '),
+    preview: URL.createObjectURL(prepared.preview),
+  };
 }
 
 /** Lets go of the memory a photo uses. */

@@ -123,6 +123,7 @@ export function Button({
   kind = 'primary',
   icon,
   big,
+  disabled = false,
 }: {
   label: string;
   accessibilityLabel?: string;
@@ -131,6 +132,7 @@ export function Button({
   icon?: ReactNode;
   /** For the one main action on an otherwise empty page. */
   big?: boolean;
+  disabled?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -149,14 +151,14 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       aria-busy={busy}
-      disabled={busy}
+      disabled={busy || disabled}
       onPress={press}
       style={({ pressed }) => [
         styles.button,
         kind === 'primary' && styles.buttonPrimary,
         kind === 'outline' && styles.buttonOutline,
         big && styles.buttonBig,
-        (pressed || busy) && { opacity: 0.6 },
+        (pressed || busy || disabled) && { opacity: disabled ? 0.45 : 0.6 },
       ]}
     >
       {icon}

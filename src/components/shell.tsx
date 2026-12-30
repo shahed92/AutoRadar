@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
-import { planned } from '../reminders';
+import { kinds } from '../reminders';
 import { useAppState } from '../state/app-state';
 import { themed, useTheme } from '../theme';
 import { CarIcon, Icon, Logo, type IconName } from './icons';
@@ -17,7 +17,7 @@ export const useWide = () => useWindowDimensions().width >= 900;
 
 function go(path: string, from: string) {
   if (path === from) return;
-  // Always one step away from the vehicles, so the back button stays simple.
+  // Always one step away from the dashboard, so the back button stays simple.
   if (from !== '/') router.dismissTo('/');
   if (path !== '/') router.push(path as '/');
 }
@@ -109,7 +109,9 @@ function Menu({ u, phone, onDone }: { u: number; phone?: boolean; onDone?: () =>
         ) : null}
       </View>
       <View style={{ height: (phone ? 16 : 27) * u }} />
-      {item('My vehicles', '/', 'car', path === '/' || /^\/(vehicle|add-vehicle)/.test(path))}
+      {item('Dashboard', '/', 'dashboard')}
+      {item('My Vehicles', '/vehicles', 'car', /^\/(vehicle|add-vehicle)/.test(path))}
+      {item('Tickets & Violations', '/tickets', 'ticket')}
       <Text
         style={[
           styles.label,
@@ -123,9 +125,10 @@ function Menu({ u, phone, onDone }: { u: number; phone?: boolean; onDone?: () =>
       >
         REMINDERS
       </Text>
-      {planned.map((p) => item(p.label, `/reminders/${p.kind}`, p.icon))}
+      {item('Tolls & E-ZPass', '/reminders/tolls', 'road')}
+      {kinds.map((k) => item(k.label, `/reminders/${k.kind}`, k.icon))}
       <View style={{ flexGrow: 1, minHeight: 24 }} />
-      {item('Account & privacy', '/account', 'gear')}
+      {item('Account & Privacy', '/account', 'gear')}
       <Pressable
         accessibilityRole="button"
         onPress={async () => {
@@ -151,7 +154,7 @@ function Menu({ u, phone, onDone }: { u: number; phone?: boolean; onDone?: () =>
             { fontSize: Math.max(17, 24 * u), marginLeft: (phone ? 18 : 26) * u },
           ]}
         >
-          Sign out
+          Sign Out
         </Text>
       </Pressable>
       <ErrorText>{error}</ErrorText>

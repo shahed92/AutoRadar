@@ -45,7 +45,7 @@ export default function VehicleDetail() {
     return (
       <Screen>
         <Text style={styles.name}>This vehicle is no longer on your list.</Text>
-        <Button label="Back to my vehicles" onPress={() => router.replace('/')} />
+        <Button label="Back to my vehicles" onPress={() => router.replace('/vehicles')} />
       </Screen>
     );
   }

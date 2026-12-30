@@ -1,12 +1,13 @@
 // Wraps every screen. Stack.Protected is the gate: signed-out people can only
 // reach the login screen, signed-in people can only reach the rest. Anyone can search, and the
-// home page shows either the welcome page or the person's vehicles.
+// home page shows either the welcome page or the dashboard.
 // This gate is for convenience. The real protection is the database rules in supabase/migrations.
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View } from 'react-native';
 
+import { AddRemindersProvider } from '../components/add-reminders';
 import { SideMenu, TopBar, useWide } from '../components/shell';
 import { HomeLink, ThemeButton } from '../components/ui';
 import { AppStateProvider, useAppState } from '../state/app-state';
@@ -20,7 +21,7 @@ function Screens() {
   const { name, colors } = useTheme();
   const wide = useWide();
   if (signedIn === null) return null; // Still checking; usually a blink.
-  return (
+  const page = (
     <>
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.surface }}>
@@ -51,7 +52,7 @@ function Screens() {
               name="index"
               options={
                 signedIn
-                  ? { title: 'My vehicles', headerShown: true }
+                  ? { title: 'Dashboard', headerShown: true }
                   : { title: 'AutoRadar', headerShown: false }
               }
             />
@@ -66,7 +67,9 @@ function Screens() {
               />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="account" options={{ title: 'Account & privacy' }} />
+              <Stack.Screen name="vehicles" options={{ title: 'My Vehicles' }} />
+              <Stack.Screen name="tickets" options={{ title: 'Tickets & Violations' }} />
+              <Stack.Screen name="account" options={{ title: 'Account & Privacy' }} />
               <Stack.Screen name="reminders/[kind]" options={{ title: 'Reminders' }} />
               <Stack.Screen name="add-vehicle" options={{ title: 'Add a vehicle' }} />
               <Stack.Screen name="vehicle/[id]" options={{ title: 'Violations' }} />
@@ -84,6 +87,8 @@ function Screens() {
       </View>
     </>
   );
+  // Gone after signing out, together with any photo that was being added.
+  return <AddRemindersProvider key={String(signedIn)}>{page}</AddRemindersProvider>;
 }
 
 export default function RootLayout() {

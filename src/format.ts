@@ -20,3 +20,15 @@ export function formatWhen(moment: string) {
   const time = `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
   return `${months[date.getMonth()]} ${date.getDate()}, ${time}`;
 }
+
+const longMonths = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+export const monthNames = months;
+
+/** 2027-06-15 becomes "June 15, 2027", or "June 2027" when only the month is known. */
+export function formatLongDate(date: string, monthOnly = date.length === 7) {
+  const [year, month, day] = date.split('-').map(Number);
+  return monthOnly ? `${longMonths[month - 1]} ${year}` : `${longMonths[month - 1]} ${day}, ${year}`;
+}

@@ -20,7 +20,7 @@ const explain: Record<NotificationStatus, string> = {
     'On an iPhone or iPad, notifications work from the home screen. In Safari, tap Share, then Add to Home Screen, and open AutoRadar from its icon. If you already use the icon, delete it and add it again.',
   blocked:
     'Notifications are blocked for AutoRadar on this device. You can allow them in the device’s settings, under Notifications. You still get every reminder by email.',
-  off: 'Get a notification on this device when a new ticket appears, and again when an unpaid ticket is due within 7 days. You keep getting the emails too.',
+  off: 'Get a notification on this device when a new ticket appears, again when an unpaid ticket is due within 7 days, and before your registration, insurance or inspection runs out. You keep getting the emails too.',
   on: 'Notifications are on for this device.',
 };
 

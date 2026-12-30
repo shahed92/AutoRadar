@@ -1,24 +1,34 @@
-// A short page for each reminder that is planned but not built yet.
+// Registration, insurance and inspection dates. Tolls are planned but not built yet.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { Icon } from '../../components/icons';
+import { ReminderPage } from '../../components/reminder-page';
 import { Blank, Button } from '../../components/ui';
-import { planned } from '../../reminders';
+import { kinds } from '../../reminders';
 import { useTheme } from '../../theme';
 
 export default function Reminder() {
   const { colors } = useTheme();
   const { kind } = useLocalSearchParams<{ kind: string }>();
-  const item = planned.find((p) => p.kind === kind);
+  const item = kinds.find((k) => k.kind === kind);
+  if (item) {
+    return (
+      <>
+        <Stack.Screen options={{ title: item.label }} />
+        <ReminderPage key={item.kind} item={item} />
+      </>
+    );
+  }
+  const tolls = kind === 'tolls';
   return (
     <>
-      <Stack.Screen options={{ title: item?.label ?? 'Reminders' }} />
+      <Stack.Screen options={{ title: tolls ? 'Tolls & E-ZPass' : 'Reminders' }} />
       <Blank
-        icon={<Icon name={item?.icon ?? 'road'} size={96} color={colors.yellow} thick={1.4} />}
+        icon={<Icon name="road" size={96} color={colors.yellow} thick={1.4} />}
         title="Coming soon"
-        text={item?.text ?? 'This reminder is not ready yet.'}
+        text={tolls ? 'Reminders about unpaid tolls and your E-ZPass.' : 'This reminder is not ready yet.'}
       >
-        <Button label="Back to my vehicles" onPress={() => router.dismissTo('/')} />
+        <Button label="Back to the dashboard" onPress={() => router.dismissTo('/')} />
       </Blank>
     </>
   );
