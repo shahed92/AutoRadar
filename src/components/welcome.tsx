@@ -1,11 +1,12 @@
 // What the home page shows to people who are not signed in.
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, type ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Arrow, CarScene, FeatureIcon } from './art';
 import { Logo } from './icons';
+import { PageScroll } from './page-scroll';
 import { ThemeButton } from './ui';
 import { brand, themed, useTheme } from '../theme';
 
@@ -153,7 +154,7 @@ export function Welcome() {
 
   if (!wide) {
     return (
-      <ScrollView
+      <PageScroll
         style={{ flex: 1, backgroundColor: styles.card.backgroundColor }}
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 40 }}
       >
@@ -200,12 +201,12 @@ export function Welcome() {
             {privacy}
           </View>
         </View>
-      </ScrollView>
+      </PageScroll>
     );
   }
 
   return (
-    <ScrollView
+    <PageScroll
       ref={page}
       style={styles.page}
       contentContainerStyle={{ alignItems: 'center', gap: 32, paddingVertical: 32 }}
@@ -273,7 +274,7 @@ export function Welcome() {
         {howItWorks}
       </View>
       {privacy}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

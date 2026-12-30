@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   useWindowDimensions,
@@ -15,17 +14,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { backend } from '../backend';
 import { SunMoon } from './art';
 import { Logo } from './icons';
+import { PageScroll } from './page-scroll';
+import type { PageScrollProps } from '../refresh';
 import { useAppState } from '../state/app-state';
 import { brand, themed, useTheme } from '../theme';
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({
+  children,
+  onRefresh,
+  keepOpen,
+}: { children: ReactNode } & Pick<PageScrollProps, 'onRefresh' | 'keepOpen'>) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { signedIn } = useAppState();
   // Beside the menu, pages line up with their title instead of sitting in the middle.
   const beside = useWindowDimensions().width >= 900 && signedIn;
   return (
-    <ScrollView
+    <PageScroll
+      onRefresh={onRefresh}
+      keepOpen={keepOpen}
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
@@ -36,7 +43,7 @@ export function Screen({ children }: { children: ReactNode }) {
       automaticallyAdjustKeyboardInsets
     >
       {children}
-    </ScrollView>
+    </PageScroll>
   );
 }
 
@@ -55,7 +62,7 @@ export function Blank({
   const styles = useStyles();
   const wide = useWindowDimensions().width >= 900;
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.blank}>
+    <PageScroll style={styles.screen} contentContainerStyle={styles.blank}>
       {icon}
       <Text
         accessibilityRole="header"
@@ -65,7 +72,7 @@ export function Blank({
       </Text>
       <Text style={[styles.blankText, { fontSize: wide ? 27 : 20 }]}>{text}</Text>
       <View style={styles.blankAction}>{children}</View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

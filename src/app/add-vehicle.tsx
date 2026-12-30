@@ -40,7 +40,7 @@ export default function AddVehicle() {
   }
 
   return (
-    <Screen>
+    <Screen keepOpen>
       <Field
         label="Plate number"
         value={plate}

@@ -23,10 +23,9 @@ export default function SearchTickets() {
 
   const look = useCallback(async () => {
     const mine = ++latest.current;
-    setFound(null);
     setFailed(false);
     const wanted = readSearch(q ?? '');
-    if (!wanted) return;
+    if (!wanted) return setFound(null);
     try {
       const answer = await backend.search(wanted);
       if (mine === latest.current) setFound(answer);
@@ -36,6 +35,7 @@ export default function SearchTickets() {
   }, [q]);
 
   useEffect(() => {
+    setFound(null);
     look();
   }, [look]);
 
@@ -44,12 +44,14 @@ export default function SearchTickets() {
     setQueryError(wanted ? '' : 'Enter a plate, or a 10-digit ticket number.');
     if (!wanted) return;
     // The number is kept in the address, so refreshing the page shows the same tickets.
-    if (wanted.value === q) look();
-    else router.setParams({ q: wanted.value });
+    if (wanted.value === q) {
+      setFound(null);
+      look();
+    } else router.setParams({ q: wanted.value });
   }
 
   return (
-    <Screen>
+    <Screen onRefresh={look} keepOpen={query !== (q ?? '')}>
       <Text accessibilityRole="header" style={styles.title}>
         Check tickets
       </Text>

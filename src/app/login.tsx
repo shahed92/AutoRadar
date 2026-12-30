@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { backend } from '../backend';
 import { messageFor } from '../backend/types';
 import { GoogleLogo } from '../components/art';
 import { RobotCheck, robotKey } from '../components/robot-check';
+import { PageScroll } from '../components/page-scroll';
 import { Button, ErrorText, Field, SampleNote } from '../components/ui';
 import { themed } from '../theme';
 
@@ -13,14 +14,15 @@ import { themed } from '../theme';
 function Card({ children }: { children: ReactNode }) {
   const styles = useStyles();
   return (
-    <ScrollView
+    <PageScroll
+      keepOpen
       style={styles.page}
       contentContainerStyle={styles.around}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
       <View style={styles.card}>{children}</View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 
