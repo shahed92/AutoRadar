@@ -66,7 +66,7 @@ export default function VehicleDetail() {
       {due + dueElsewhere > 0 ? <PayOnNyc plate={vehicle.plate} state={vehicle.state} /> : null}
 
       {items.length === 0 && vehicle.lastCheckedAt ? (
-        <NoTickets detail="We found no parking or camera tickets for this plate. We will tell you when one appears." />
+        <NoTickets plate={vehicle.plate} />
       ) : items.length === 0 ? (
         <Text style={styles.detail}>
           {checking ? 'Checking NYC records…' : 'This plate has not been checked yet.'}

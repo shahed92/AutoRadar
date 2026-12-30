@@ -159,16 +159,19 @@ export function TicketList({ tickets, newIds = [] }: { tickets: Violation[]; new
   );
 }
 
-/** Good news: a plate without any tickets. */
-export function NoTickets({ detail }: { detail: string }) {
+/** Good news: a plate without any tickets. The wording is the owner's. */
+export function NoTickets({ plate }: { plate: string }) {
   const styles = useStyles();
   return (
     <View style={styles.none}>
-      <Text style={styles.smile} aria-hidden>
-        😊
+      <Text style={styles.noneTitle}>
+        <Text aria-hidden>✅ </Text>No tickets found
       </Text>
-      <Text style={styles.noneTitle}>There&apos;s no ticket yet</Text>
-      <Text style={styles.noneDetail}>{detail}</Text>
+      <Text style={styles.noneMain}>No parking or camera violations were found for {plate}.</Text>
+      <Text style={styles.noneDetail}>
+        Recent violations may take a week or more to appear. Please double-check your license plate
+        number.
+      </Text>
     </View>
   );
 }
@@ -176,14 +179,13 @@ export function NoTickets({ detail }: { detail: string }) {
 const useStyles = themed((colors) => ({
   none: {
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
     padding: 24,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.card,
   },
-  smile: { fontSize: 48, lineHeight: 60 },
   noneTitle: {
     fontSize: 22,
     lineHeight: 28,
@@ -191,6 +193,7 @@ const useStyles = themed((colors) => ({
     textAlign: 'center',
     color: colors.ink,
   },
+  noneMain: { fontSize: 17, lineHeight: 24, textAlign: 'center', color: colors.ink },
   noneDetail: { fontSize: 15, lineHeight: 21, textAlign: 'center', color: colors.muted },
   pay: { gap: 8 },
   copied: { fontSize: 16, fontWeight: '600', color: colors.paid },

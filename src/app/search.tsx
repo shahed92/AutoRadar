@@ -78,9 +78,7 @@ export default function SearchTickets() {
       ) : !found ? (
         <Text style={styles.detail}>Searching NYC records…</Text>
       ) : found.length === 0 && readSearch(q)?.kind === 'plate' ? (
-        <NoTickets
-          detail={`We found no parking or camera tickets for ${q}. New ones can take a week or more to appear, so check that the plate is right.`}
-        />
+        <NoTickets plate={q} />
       ) : found.length === 0 ? (
         // Not good news: a ticket number that is not found is usually mistyped or very new.
         <Text style={styles.detail}>
